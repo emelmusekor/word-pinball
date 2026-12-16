@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>핀볼 퀴즈 선생님 안내</title>
+<style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:0 auto;padding:18px;line-height:1.65;color:#2a1a5e;background:#f7f2ff}h1{margin:.2em 0}h2{margin-top:1.4em;border-bottom:3px solid #d9c6ff}code{background:#ece2ff;padding:1px 6px;border-radius:6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d9c6ff;padding:4px 8px;font-size:14px;vertical-align:top}a{color:#6a2fb8}</style></head><body>
+<h1>핀볼 퀴즈 선생님 안내</h1><p><a href="index.html">게임으로 돌아가기</a></p>
+<h2>하는 법</h2>
+<p>공이 범퍼(동그란 기둥)에 맞으면 오른쪽에 문제가 나오고, 판 가운데 구멍 3~4개가 열려요. 구멍마다 A·B·C·D 색 표가 붙어 있어요. 정답 구멍에 공을 넣으면 맞힌 거예요. 틀린 구멍에 들어가면 그 구멍이 닫히고 시간이 5초 줄며 공이 아래로 튕겨 나와요. 시간 막대가 다 줄면 정답을 보여 주고 넘어가요.</p>
+<p>조작: 왼쪽·오른쪽 화살표(또는 화면 왼쪽·오른쪽 절반을 누르기)로 플리퍼를 올려요. 공이 위쪽에 있을 때 한쪽을 꾹 누르고 있으면 판이 기울어 공이 그쪽으로 흘러가요. 이것으로 원하는 구멍을 노려요. 스페이스는 공 발사(가만히 있어도 2초 뒤 저절로 나가요).</p>
+<p>공은 3개(뒤 판은 4개)예요. 공을 다 놓치면 그 판은 끝이에요. 손을 떼고 있으면 30초 안팎에 공을 모두 놓쳐요. 같은 판에서 지면 다음 도전에 공 하나와 시간을 더 줘요. 마지막 공일 때 정답을 맞히면 잠깐 보호막이 생겨요.</p>
+<h2>한 단원, 한 차시</h2>
+<p>단원마다 판이 5개예요. 한 판은 2~3분이라 40분 수업에서 여러 번 돌 수 있어요. 별은 판을 깨면 1개, 공을 거의 안 놓치면 1개, 실수가 적으면 1개예요. 다섯 판을 다 깨면 동메달, 별 11개면 은메달, 15개면 금메달이에요. 틀린 문제는 판 끝에 한 번 더 나오고, 맞히면 '익힌 낱말(표현)'에 들어가요. 모은 별로 새 공 모양이 열려요.</p>
+<table><tr><th>판</th><th>4학년</th><th>6학년</th></tr>
+<tr><td>1</td><td>그림 구멍: 그림 보고 낱말</td><td>신호 구멍: 낱말 뜻, 묻고 답하기</td></tr>
+<tr><td>2</td><td>귀 쫑긋: 듣고 낱말(그림)</td><td>묻고 답하기: 질문↔대답, 구멍 4개</td></tr>
+<tr><td>3</td><td>글자 구멍: 첫 글자·빠진 글자, 구멍이 움직임</td><td>빈칸 구멍: 빈칸 낱말·바른 문장, 구멍이 움직임</td></tr>
+<tr><td>4</td><td>심술 문어(보스): 정답마다 번개</td><td>고철 로봇(보스): 듣고 문장 고르기 포함</td></tr>
+<tr><td>5</td><td>섞어 도전: 1단원부터 지금 단원까지</td><td>섞어 도전: 1단원부터 지금 단원까지</td></tr></table>
+<h2>바로 들어가는 주소</h2>
+<p><code>?g=4&amp;u=3</code> 처럼 학년(g)과 단원(u)을 붙이면 그 단원 판 화면으로 바로 열려요. <code>?solo</code> 를 붙이면 반 코드 없이 미리 볼 수 있고 기록은 남지 않아요. 반 코드 칸에 <code>AAAAA</code> 를 넣으면 서버 없이 이 기기에서만 해요.</p>
+<p>영어는 기기의 음성(en-US)으로 읽어 줘요. 소리가 안 나는 기기는 '소리가 안 나요'를 누르거나 3초 뒤 저절로 글자 문제로 바뀌어요.</p>
+<h2>단원별 내용</h2><div id="t"></div>
+<script src="content.js"></script><script>
+let h='';for(const g of [4,6]){h+='<h3>'+g+'학년</h3><table><tr><th>단원</th><th>주제</th><th>낱말·문장·묻고 답하기</th></tr>';ENG_CONTENT['g'+g].forEach(u=>{h+='<tr><td>'+u.n+'</td><td>'+u.title+' ('+u.titleKo+')</td><td>'+u.words.length+' · '+u.sentences.length+' · '+u.qa.length+'</td></tr>'})
+h+='</table>'}document.getElementById('t').innerHTML=h</script></body></html>
