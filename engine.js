@@ -30,16 +30,16 @@ var FL = [{ px: 114, py: 650, s: 1 }, { px: 276, py: 650, s: -1 }], FLEN = 66, F
 var R4 = [
   { id: 'pic', name: '그림 구멍', qk: ['pic'], nc: 3, target: 6, fuse: 28, hint: '그림에 맞는 낱말 구멍으로!' },
   { id: 'ears', name: '귀 쫑긋', qk: ['listen', 'listen', 'pic'], nc: 3, target: 7, fuse: 28, hint: '잘 듣고 그 구멍으로!' },
-  { id: 'letter', name: '글자 구멍', qk: ['first', 'miss', 'mean'], nc: 3, target: 7, fuse: 26, slide: .55, hint: '구멍이 움직여요!' },
+  { id: 'letter', name: '글자 구멍', qk: ['first', 'miss', 'mean'], nc: 3, arm: 2, target: 6, fuse: 26, slide: .55, hint: '구멍이 움직여요!' },
   { id: 'boss', name: '심술 문어', qk: ['pic', 'listen', 'mean', 'miss'], nc: 3, balls: 4, target: 8, fuse: 26, boss: 1, hint: '정답으로 문어를 쳐요!' },
-  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 3, target: 8, fuse: 24, slide: .85, rev: 1, hint: '지난 단원도 나와요' }
+  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 3, arm: 2, target: 6, fuse: 24, slide: .85, rev: 1, hint: '지난 단원도 나와요' }
 ];
 var R6 = [
   { id: 'signal', name: '신호 구멍', qk: ['mean6', 'qa'], nc: 3, target: 7, fuse: 26, hint: '뜻과 대답 구멍으로!' },
   { id: 'qa', name: '묻고 답하기', qk: ['qa', 'qa2'], nc: 4, target: 7, fuse: 28, hint: '구멍이 넷이에요' },
-  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, target: 7, fuse: 26, slide: .4, hint: '구멍이 움직여요!' },
+  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, arm: 2, target: 6, fuse: 26, slide: .4, hint: '구멍이 움직여요!' },
   { id: 'boss', name: '고철 로봇', qk: ['listenS', 'qa', 'blank'], nc: 4, balls: 4, target: 8, fuse: 26, boss: 1, hint: '정답으로 로봇을 쳐요!' },
-  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, balls: 4, target: 9, fuse: 24, slide: .6, rev: 1, hint: '지난 단원도 나와요' }
+  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, arm: 2, balls: 4, target: 7, fuse: 24, slide: .6, rev: 1, hint: '지난 단원도 나와요' }
 ];
 var ROUNDS = { 4: R4, 6: R6 };
 var REVK = { 4: ['pic', 'mean', 'listen', 'first', 'miss'], 6: ['mean6', 'qa', 'qa2', 'blank', 'okSent', 'listenS'] };
@@ -136,7 +136,7 @@ function newRun(o) {
     ball: { x: LANE_X, y: LANE_Y, vx: 0, vy: 0, st: 'lane', lt: 0, slow: 0, trail: [] },
     fl: FL.map(function (f) { return { px: f.px, py: f.py, s: f.s, a: A_REST, w: 0, down: false }; }),
     bump: BUMPERS.map(function () { return 0; }), slingF: [0, 0],
-    balls: 3, bonusBall: (R.balls || 3) > 3 ? 1 : 0, lost: 0, save: 0, saveUsed: false, rescue: 0, extraGiven: false,
+    balls: 3, bonusBall: ((R.balls || 3) > 3 ? 1 : 0) + (R.arm ? 1 : 0), lost: 0, save: 0, saveUsed: false, rescue: 0, extraGiven: false,
     target: R.target, got: 0, mist: 0, firstOk: 0, score: 0, combo: 0, best: 0,
     used: {}, redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
     q: null, cool: 1.2, noQ: 0, over: false, win: false, endT: 0,
@@ -175,7 +175,7 @@ function resolveRight(S, i) {
   var pts = 100 * (1 + Math.min(4, Math.floor(S.combo / 2)) * .5);
   S.score += Math.round(pts);
   if (S.boss && !q.redo) { S.boss.hp = Math.max(0, S.boss.hp - 1); S.boss.hit = .5; }
-  if (S.bonusBall) { S.bonusBall = 0; S.balls++; S.ev.push({ t: 'extra' }); }
+  if (S.bonusBall && (S.got === 1 || S.got === 3)) { S.bonusBall--; S.balls++; S.ev.push({ t: 'extra' }); } // 뒤 판은 첫째·셋째 정답 때 공을 더 줘요
   if (S.balls === 1) { S.save = Math.max(S.save, 8); S.ev.push({ t: 'rescue' }); }
   if (!S.extraGiven && (S.combo === 4 || (S.lost > 0 && !q.redo && S.got === Math.ceil(S.target / 2)))) { S.extraGiven = true; S.balls++; S.ev.push({ t: 'extra' }); }
   S.ev.push({ t: 'right', first: true, pts: Math.round(pts), redo: !!q.redo, combo: S.combo, i: i, say: q.say || q.show });
@@ -268,7 +268,7 @@ function physics(S, h) {
 }
 function bumped(S, i, c) {
   S.score += 10; S.ev.push({ t: 'bump', i: i, x: c.x, y: c.y });
-  if (!S.q && S.cool <= 0 && !S.over) pose(S, S.redoPhase);
+  if (!S.q && S.cool <= 0 && !S.over) { S.arm = (S.arm || 0) + 1; if (S.arm >= (S.R.arm || 1)) { S.arm = 0; pose(S, S.redoPhase); } else S.ev.push({ t: 'arm', n: S.arm, need: S.R.arm }); }
 }
 function nearestLane(S, x) { var n = S.q.v.choices.length, best = 0, bd = 1e9; for (var i = 0; i < n; i++) { var d = Math.abs(holePos(S, i, n) - x); if (d < bd) { bd = d; best = i; } } return best; }
 function startGlide(S) {
@@ -299,7 +299,7 @@ function capture(S, i, hx) {
 }
 function eject(S) {
   var b = S.ball; b.st = 'play';
-  if (b.ok) { b.vx = (S.rng() < .5 ? -1 : 1) * (110 + S.rng() * 80); b.vy = 60; }
+  if (b.ok) { b.vx = (S.rng() < .5 ? -1 : 1) * (110 + S.rng() * 80); b.vy = S.R.arm ? 160 : 60; } // 뒤 판은 맞혀도 공이 세게 내려와 플리퍼로 살려야 해요
   else { b.vx = (195 - b.x) * .9 + (S.rng() - .5) * 60; b.vy = 420; }
   b.y = HOLE_Y + 22;
 }
@@ -338,7 +338,7 @@ function step(S, dt) {
     else if (b.st === 'play') { Q.fuse -= dt; if (Q.fuse <= 0) timeout(S); } // 공이 떠 있는 동안은 시간이 멈춰요
   } else if (!S.over) {
     if (S.cool > 0) S.cool -= dt;
-    else if (b.st === 'play') { S.noQ += dt; if (S.noQ > 4) pose(S, S.redoPhase); }
+    else if (b.st === 'play') { S.noQ += dt; if (S.noQ > (S.R.arm ? 7 : 4)) { S.arm = 0; pose(S, S.redoPhase); } }
   }
   if (S.redoPhase && !S.q && !S.redo.length && !S.over) finish(S, true);
 }

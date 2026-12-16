@@ -145,6 +145,7 @@ function handleEvents() {
     switch (e.t) {
       case 'bump': SFX.bump(e.i === 9 ? 0 : e.i); sparks(e.x, e.y, '#fff', 6, 160); if (e.i === 9) { SFX.boss(); G.shake = .12; } hud = true; break;
       case 'sling': SFX.sling(); break;
+      case 'arm': ftext('범퍼 ' + e.n + '/' + e.need, e.x || PB.TW / 2, 200, '#fff', 20); break;
       case 'flip': SFX.flip(); break;
       case 'wall': if (e.v > 600) SFX.wall(); break;
       case 'launch': SFX.launch(); break;
@@ -255,6 +256,7 @@ var KL = { ArrowLeft: 0, KeyA: 0, KeyZ: 0, ShiftLeft: 0, ArrowRight: 1, KeyD: 1,
 window.addEventListener('keydown', function (e) {
   if (G.screen !== 'game') return;
   if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
+  if (G.paused && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); setPause(false); return; } // 돌아와서 한 번에 이어 하기
   if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') { e.preventDefault(); if (G.S && !G.paused) PB.launch(G.S); return; }
   if (e.code in KL) { e.preventDefault(); if (e.repeat) return; var s = KL[e.code]; keysDown[s]++; CORE.ac(); press(s, true); }
 });

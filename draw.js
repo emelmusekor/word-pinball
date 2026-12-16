@@ -33,6 +33,23 @@ function background(c, th, g, t) {
   c.restore();
 }
 
+/* 구멍 이름표: 칸 폭(maxW)에 맞게 글자를 줄이고, 그래도 넘치면 두 줄로, 그래도 넘치면 글자 표(A~D)만 */
+function labelFit(c, tx, big, maxW) {
+  if (big) return { font: '30px "Segoe UI Emoji","Apple Color Emoji",sans-serif' };
+  if (tx.length > 16) return null;
+  var F = function (s) { return '800 ' + s + 'px system-ui,"Malgun Gothic",sans-serif'; };
+  for (var s = 19; s >= 12; s--) {
+    c.font = F(s); var w1 = c.measureText(tx).width + 12;
+    if (w1 <= maxW) return { font: F(s), size: s, lines: [tx], w: Math.max(30, w1) };
+  }
+  var sp = tx.indexOf(' ', Math.floor(tx.length / 2) - 3); if (sp < 0) sp = tx.lastIndexOf(' ');
+  var L = sp > 0 ? [tx.slice(0, sp), tx.slice(sp + 1)] : [tx.slice(0, Math.ceil(tx.length / 2)), tx.slice(Math.ceil(tx.length / 2))];
+  for (s = 15; s >= 11; s--) {
+    c.font = F(s); var w2 = Math.max(c.measureText(L[0]).width, c.measureText(L[1]).width) + 12;
+    if (w2 <= maxW) return { font: F(s), size: s, lines: L, w: w2 };
+  }
+  return null;
+}
 function walls(c, th) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   c.shadowColor = th.glow; c.shadowBlur = 12; c.strokeStyle = th.wall; c.lineWidth = 5;
@@ -83,12 +100,14 @@ function holes(c, S, t, F) {
     c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
     c.fillStyle = '#fff'; c.font = '900 15px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PB.LETTERS[i], 0, -35);
     /* 짧은 보기는 구멍 아래에 바로 적어요 */
-    var tx = ch.t, show = ch.big || tx.length <= (n === 4 ? 8 : 10);
-    if (show && !closed) {
-      c.font = ch.big ? '30px "Segoe UI Emoji","Apple Color Emoji",sans-serif' : '800 ' + (tx.length > 7 ? 15 : 19) + 'px system-ui,"Malgun Gothic",sans-serif';
-      var w = Math.max(30, c.measureText(tx).width + 14);
-      if (!ch.big) { c.fillStyle = 'rgba(255,255,255,.94)'; rr(c, -w / 2, 25, w, 27, 11); c.fill(); c.fillStyle = '#1b1240'; c.fillText(tx, 0, 39.5); }
-      else c.fillText(tx, 0, 42);
+    var tx = ch.t, lab = closed ? null : labelFit(c, tx, ch.big, PB.HOLE_X[n][1] - PB.HOLE_X[n][0] - 8);
+    if (lab) {
+      if (ch.big) { c.font = lab.font; c.fillText(tx, 0, 42); }
+      else {
+        var lh = lab.size + 3, hh = lab.lines.length * lh + 8;
+        c.fillStyle = 'rgba(255,255,255,.94)'; rr(c, -lab.w / 2, 25, lab.w, hh, 10); c.fill(); c.fillStyle = '#1b1240'; c.font = lab.font;
+        lab.lines.forEach(function (ln, k) { c.fillText(ln, 0, 25 + 4 + lh * k + lh / 2); });
+      }
     }
     c.restore();
   }
