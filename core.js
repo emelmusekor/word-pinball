@@ -67,7 +67,9 @@ var SFX = {
   win: function () { [523, 659, 784, 659, 784, 1047].forEach(function (f, i) { tone(f, .18, 'triangle', .26, 0, i * .12); }); },
   lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, .25, 'triangle', .2, 0, i * .16); }); },
   boss: function () { tone(90, .35, 'sawtooth', .22, 50); noise(.3, .15, 300); },
-  click: function () { tone(700, .05, 'sine', .15); }
+  click: function () { tone(700, .05, 'sine', .15); },
+  glide: function () { tone(300, .4, 'sine', .14, 700); },
+  steer: function (l) { tone(600 + (l || 0) * 120, .06, 'square', .12); }
 };
 
 /* ---- 영어 읽어 주기 (speechSynthesis, en-US) ---- */

@@ -27,15 +27,16 @@
   <div id="panel">
    <div id="hud"><div id="balls"></div><div id="score">0</div><div id="prog"></div><button id="bPause" class="ib" aria-label="멈춤">❚❚</button></div>
    <div id="qcard">
-    <div id="qwait"><div class="qw1"><b>?</b> 범퍼를 맞혀요!</div><div class="qw2"><span class="tl">◀</span> 꾹 누르면 공이 그쪽으로 <span class="tl">▶</span></div></div>
+    <div id="qwait"><div class="qw1"><b>?</b> 범퍼를 맞혀요!</div><div class="qw2">공이 둥실 뜨면 <span class="tl">◀</span> <span class="tl">▶</span> 로 구멍을 골라요</div></div>
     <div id="qmain">
+     <div class="glhint">◀ ▶ 로 구멍을 골라요</div>
      <div class="qrow"><div id="qemo"></div><div class="qtx"><div id="qtext"></div><div id="qsub"></div></div><button id="bSay" class="sayb" aria-label="다시 듣기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button></div>
      <div id="fuse"><i></i></div>
      <div id="choices"></div>
      <button id="bNoSnd" class="nosnd">소리가 안 나요</button>
     </div>
    </div>
-   <div id="keys"><span><kbd>←</kbd> 왼쪽</span><span><kbd>→</kbd> 오른쪽</span><span><kbd>Space</kbd> 발사</span></div>
+   <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> 플리퍼</span><span>공이 뜨면 <kbd>←</kbd><kbd>→</kbd> 구멍 고르기</span><span><kbd>Space</kbd> 발사</span></div>
   </div>
   <div id="pauseBox" class="ov"><div class="card"><h2>멈춤</h2><button id="pResume" class="big">계속</button><button id="pQuit" class="pill">나가기</button></div></div>
   <div id="result" class="ov"><div class="card" id="resCard"></div></div>

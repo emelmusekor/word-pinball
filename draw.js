@@ -71,7 +71,7 @@ function holes(c, S, t, F) {
       c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 18, 0, 6.3); c.stroke();
       c.restore(); continue;
     }
-    var closed = Q.closed.indexOf(i) >= 0, isOk = Q.done && Q.okIdx === i, ch = Q.v.choices[i];
+    var closed = !!(Q.done && Q.wrongIdx === i), isOk = Q.done && Q.okIdx === i, ch = Q.v.choices[i];
     if (isOk) { var pr = 26 + 6 * Math.sin(t * 14); c.shadowColor = '#ffd84d'; c.shadowBlur = 30; c.strokeStyle = '#ffd84d'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, pr, 0, 6.3); c.stroke(); c.shadowBlur = 0; }
     var pit = c.createRadialGradient(0, 0, 2, 0, 0, 20); pit.addColorStop(0, '#000'); pit.addColorStop(1, closed ? '#444' : '#1a1030');
     c.fillStyle = pit; c.beginPath(); c.arc(0, 0, 20, 0, 6.3); c.fill();
@@ -85,9 +85,9 @@ function holes(c, S, t, F) {
     /* 짧은 보기는 구멍 아래에 바로 적어요 */
     var tx = ch.t, show = ch.big || tx.length <= (n === 4 ? 8 : 10);
     if (show && !closed) {
-      c.font = ch.big ? '28px "Segoe UI Emoji","Apple Color Emoji",sans-serif' : '800 ' + (tx.length > 7 ? 14 : 17) + 'px system-ui,"Malgun Gothic",sans-serif';
+      c.font = ch.big ? '30px "Segoe UI Emoji","Apple Color Emoji",sans-serif' : '800 ' + (tx.length > 7 ? 15 : 19) + 'px system-ui,"Malgun Gothic",sans-serif';
       var w = Math.max(30, c.measureText(tx).width + 14);
-      if (!ch.big) { c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, -w / 2, 26, w, 24, 10); c.fill(); c.fillStyle = '#1b1240'; c.fillText(tx, 0, 39); }
+      if (!ch.big) { c.fillStyle = 'rgba(255,255,255,.94)'; rr(c, -w / 2, 25, w, 27, 11); c.fill(); c.fillStyle = '#1b1240'; c.fillText(tx, 0, 39.5); }
       else c.fillText(tx, 0, 42);
     }
     c.restore();
@@ -175,6 +175,30 @@ function tiltArrows(c, S) {
   c.globalAlpha = 1;
 }
 
+/* 문제가 열리면 구멍 위로 칸(레인)이 보이고, 공이 뜨면 고른 칸이 빛나요 */
+function lanes(c, S, t) {
+  var Q = S.q; if (!Q || Q.done) return;
+  var n = Q.v.choices.length, top = PB.GLIDE_TOP, bot = PB.HOLE_Y - 26, xs = [];
+  for (var i = 0; i < n; i++) xs.push(PB.holePos(S, i, n));
+  var gl = S.ball.st === 'glide';
+  c.save();
+  var band = c.createLinearGradient(0, top, 0, bot); band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(1, gl ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.06)');
+  c.fillStyle = band; c.fillRect(24, top, 340, bot - top);
+  c.setLineDash([6, 8]); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.28)';
+  for (i = 0; i < n - 1; i++) { var mx = (xs[i] + xs[i + 1]) / 2; c.beginPath(); c.moveTo(mx, top + 10); c.lineTo(mx, bot + 4); c.stroke(); }
+  c.setLineDash([]);
+  if (gl) {
+    var lx = xs[S.lane], half = (n === 4 ? 40 : 50), col = PB.COLS[S.lane];
+    var g = c.createLinearGradient(0, S.ball.y, 0, PB.HOLE_Y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, col);
+    c.globalAlpha = .45 + .15 * Math.sin(t * 10); c.fillStyle = g; c.fillRect(lx - half, S.ball.y, half * 2, PB.HOLE_Y - S.ball.y);
+    c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(lx, PB.HOLE_Y, 28 + 3 * Math.sin(t * 12), 0, 6.3); c.stroke();
+    /* 공 둘레 빛 */
+    c.shadowColor = '#fff'; c.shadowBlur = 20; c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(S.ball.x, S.ball.y, 15, 0, 6.3); c.stroke(); c.shadowBlur = 0;
+    c.fillStyle = '#fff'; c.font = '900 16px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (S.lane > 0) c.fillText('◀', S.ball.x - 28, S.ball.y); if (S.lane < n - 1) c.fillText('▶', S.ball.x + 28, S.ball.y);
+  }
+  c.restore();
+}
 /* 효과(입자·떠오르는 글자·번개) */
 function fxDraw(c, F, dt) {
   for (var i = F.length - 1; i >= 0; i--) {
@@ -194,12 +218,12 @@ function draw(c, S, o) {
   if (S.shake > 0 || o.shake > 0) { var m = Math.max(S.shake, o.shake) * 18; c.translate((Math.random() - .5) * m, (Math.random() - .5) * m); }
   background(c, th, S.g, t);
   walls(c, th); slings(c, S, th);
+  lanes(c, S, t);
   holes(c, S, t);
   bumpers(c, S, th, t, !S.q && !S.over);
   boss(c, S, S.g, t);
   lanePlunger(c, S, th); saveLamp(c, S);
   flippers(c, S, th);
-  tiltArrows(c, S);
   ball(c, S, o.skin, t);
   fxDraw(c, o.fx, o.dt);
   c.restore();

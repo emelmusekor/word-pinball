@@ -130,7 +130,8 @@ function renderQ() {
     else if (q.say && !q.sayAfter && !AUTO && (q.k === 'qa' || q.k === 'qa2' || (q.k === 'mean6' && /[A-Za-z]/.test(q.text)))) CORE.say(q.say, .9);
   }
   var rows = document.querySelectorAll('#choices .ch');
-  rows.forEach(function (r, i) { r.classList.toggle('closed', Q.closed.indexOf(i) >= 0); r.classList.toggle('ok', !!(Q.done && Q.okIdx === i)); });
+  rows.forEach(function (r, i) { r.classList.toggle('closed', !!(Q.done && Q.wrongIdx === i)); r.classList.toggle('ok', !!(Q.done && Q.okIdx === i)); r.classList.toggle('sel', S.ball.st === 'glide' && S.lane === i); });
+  $('#qcard').classList.toggle('gl', S.ball.st === 'glide' && !Q.done);
   var f = Math.max(0, Q.fuse / Q.fuseMax); $('#fuse i').style.transform = 'scaleX(' + (Q.done ? 0 : f) + ')'; $('#fuse').classList.toggle('low', f < .3);
 }
 function toast(s) { G.fx.push({ k: 'text', s: s, x: PB.TW / 2, y: 470, size: 22, col: '#fff', t: 0, life: 1.6 }); }
@@ -156,7 +157,9 @@ function handleEvents() {
         if (S.boss && !e.redo) { G.fx.push({ k: 'bolt', x: x, y: y, x2: S.boss.x, y2: S.boss.y, t: 0, life: .35 }); setTimeout(function () { SFX.boss(); }, 120); G.shake = .2; }
         if (!AUTO && e.say) setTimeout(function () { CORE.say(e.say, .9); }, 250);
         hud = qd = true; break; }
-      case 'wrong': { var wx = PB.holePos(S, e.i, S.q.v.choices.length); SFX.wrong(); ftext('땡! -5초', wx, PB.HOLE_Y - 60, '#ff6b6b', 22); sparks(wx, PB.HOLE_Y, '#ff4d6d', 10, 180); G.shake = .15; hud = qd = true; break; }
+      case 'wrong': { var wx = PB.holePos(S, e.i, S.q.v.choices.length); SFX.wrong(); ftext('땡!', wx, PB.HOLE_Y - 60, '#ff6b6b', 24); ftext('정답은 ' + PB.LETTERS[e.ai] + '!', PB.TW / 2, 430, '#ffd84d', 24); sparks(wx, PB.HOLE_Y, '#ff4d6d', 10, 180); G.shake = .15; if (!AUTO && e.say) setTimeout(function () { CORE.say(e.say, .9); }, 400); hud = qd = true; break; }
+      case 'glide': SFX.glide(); qd = true; break;
+      case 'steer': SFX.steer(e.lane); break;
       case 'timeout': SFX.timeout(); ftext('정답은 ' + PB.LETTERS[e.ai] + '!', PB.TW / 2, 430, '#ffd84d', 24); if (!AUTO && e.say) setTimeout(function () { CORE.say(e.say, .9); }, 300); hud = qd = true; break;
       case 'drain': SFX.drain(); ftext('공을 놓쳤어요', PB.TW / 2, 600, '#ff9aa8', 24); G.shake = .3; hud = true; break;
       case 'save': SFX.save(); ftext('한 번 더!', PB.TW / 2, 600, '#5dff9b', 24); break;
@@ -187,7 +190,7 @@ function frame(now) {
   }
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); ctx.clearRect(0, 0, PB.TW, PB.TH);
   ART.draw(ctx, S, { skin: D.skin || 'steel', fx: G.fx, dt: G.paused ? 0 : dt * FAST, shake: G.shake });
-  if (S.q && !S.q.done && Math.floor(S.t * 10) !== G.fuseTick) { G.fuseTick = Math.floor(S.t * 10); renderQ(); }
+  if (S.q && !S.q.done && (Math.floor(S.t * 10) !== G.fuseTick || G.lastLane !== S.lane + S.ball.st)) { G.fuseTick = Math.floor(S.t * 10); G.lastLane = S.lane + S.ball.st; renderQ(); }
 }
 
 /* 판 끝 */
@@ -235,6 +238,7 @@ var ptr = {};
 function press(side, down) {
   var S = G.S; if (!S || G.paused || S.over || G.screen !== 'game') return;
   if (down && S.ball.st === 'lane') PB.launch(S);
+  if (S.ball.st === 'glide') { if (down) PB.steer(S, side ? 1 : -1); PB.setFlip(S, side, false); return; } // 공이 떠 있으면 ← → 는 구멍 고르기
   PB.setFlip(S, side, down);
 }
 function sideHeld(side) { for (var k in ptr) if (ptr[k] === side) return true; return keysDown[side] > 0; }

@@ -23,23 +23,23 @@ var BUMPERS = [{ x: 110, y: 132, r: 22 }, { x: 280, y: 132, r: 22 }, { x: 195, y
 var HOLE_Y = 330;
 var HOLE_X = { 3: [88, 195, 302], 4: [68, 154, 240, 326] };
 var COLS = ['#ff4d6d', '#3a86ff', '#2bc46b', '#ffbe0b'], LETTERS = ['A', 'B', 'C', 'D'];
-var NUDGE_Y = 450;
+var GLIDE_TOP = 120, READ_T = { 4: 4, 6: 5 }, MIN_GLIDE = 2.0; // 공이 뜨는 구역, 문제를 읽을 시간, 구멍을 고를 최소 시간
 var FL = [{ px: 114, py: 650, s: 1 }, { px: 276, py: 650, s: -1 }], FLEN = 66, FRAD = 7, A_REST = 0.5, A_UP = -0.45, W_UP = 24, W_DN = 13;
 
 /* ---- 판 차례 (4학년은 낱말·그림·듣기, 6학년은 문장·묻고 답하기, 구멍 4개) ---- */
 var R4 = [
-  { id: 'pic', name: '그림 구멍', qk: ['pic'], nc: 3, target: 5, fuse: 28, hint: '그림에 맞는 낱말 구멍으로!' },
-  { id: 'ears', name: '귀 쫑긋', qk: ['listen', 'listen', 'pic'], nc: 3, target: 6, fuse: 28, hint: '잘 듣고 그 구멍으로!' },
+  { id: 'pic', name: '그림 구멍', qk: ['pic'], nc: 3, target: 6, fuse: 28, hint: '그림에 맞는 낱말 구멍으로!' },
+  { id: 'ears', name: '귀 쫑긋', qk: ['listen', 'listen', 'pic'], nc: 3, target: 7, fuse: 28, hint: '잘 듣고 그 구멍으로!' },
   { id: 'letter', name: '글자 구멍', qk: ['first', 'miss', 'mean'], nc: 3, target: 7, fuse: 26, slide: .55, hint: '구멍이 움직여요!' },
-  { id: 'boss', name: '심술 문어', qk: ['pic', 'listen', 'mean', 'miss'], nc: 3, balls: 4, target: 7, fuse: 26, boss: 1, hint: '정답으로 문어를 쳐요!' },
-  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 3, target: 7, fuse: 24, slide: .85, rev: 1, hint: '지난 단원도 나와요' }
+  { id: 'boss', name: '심술 문어', qk: ['pic', 'listen', 'mean', 'miss'], nc: 3, balls: 4, target: 8, fuse: 26, boss: 1, hint: '정답으로 문어를 쳐요!' },
+  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 3, target: 8, fuse: 24, slide: .85, rev: 1, hint: '지난 단원도 나와요' }
 ];
 var R6 = [
-  { id: 'signal', name: '신호 구멍', qk: ['mean6', 'qa'], nc: 3, target: 6, fuse: 26, hint: '뜻과 대답 구멍으로!' },
+  { id: 'signal', name: '신호 구멍', qk: ['mean6', 'qa'], nc: 3, target: 7, fuse: 26, hint: '뜻과 대답 구멍으로!' },
   { id: 'qa', name: '묻고 답하기', qk: ['qa', 'qa2'], nc: 4, target: 7, fuse: 28, hint: '구멍이 넷이에요' },
-  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, target: 7, fuse: 26, slide: .6, hint: '구멍이 움직여요!' },
-  { id: 'boss', name: '고철 로봇', qk: ['listenS', 'qa', 'blank'], nc: 4, balls: 4, target: 7, fuse: 26, boss: 1, hint: '정답으로 로봇을 쳐요!' },
-  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, balls: 4, target: 8, fuse: 24, slide: .9, rev: 1, hint: '지난 단원도 나와요' }
+  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, target: 8, fuse: 26, slide: .6, hint: '구멍이 움직여요!' },
+  { id: 'boss', name: '고철 로봇', qk: ['listenS', 'qa', 'blank'], nc: 4, balls: 4, target: 8, fuse: 26, boss: 1, hint: '정답으로 로봇을 쳐요!' },
+  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, balls: 4, target: 9, fuse: 24, slide: .9, rev: 1, hint: '지난 단원도 나와요' }
 ];
 var ROUNDS = { 4: R4, 6: R6 };
 var REVK = { 4: ['pic', 'mean', 'listen', 'first', 'miss'], 6: ['mean6', 'qa', 'qa2', 'blank', 'okSent', 'listenS'] };
@@ -55,8 +55,67 @@ function makeQ(S) {
   for (var k = 0; k < 8 && (!q || q.type !== 'pick' || (k < 7 && puncLeak(q))); k++) q = QG.make(S.g, u, kind, rng, { nc: R.nc, avoid: S.used });
   if (q && q.type === 'pick' && puncLeak(q)) q.choices.forEach(function (c) { c.t = c.t.replace(/[.?!]+$/, ''); }); // 끝 부호가 답을 알려 주지 않게
   if (!q || q.type !== 'pick') q = QG.make(S.g, u, S.g === 4 ? 'mean' : 'mean6', rng, { nc: R.nc, avoid: S.used });
+  if (S.g === 6 && (q.k === 'qa' || q.k === 'qa2')) { sameUnitQa(S.g, u, q, R.nc, rng); if (puncLeak(q)) q.choices.forEach(function (c) { c.t = c.t.replace(/[.?!]+$/, ''); }); }
   S.used[q.key] = 1;
   return q;
+}
+
+/* 6학년 묻고 답하기: 오답 보기를 같은 단원에서, 뜻을 알아야 가를 수 있는 것으로 골라요.
+ * 이 질문에도 맞는 대답이 될 수 있는 것(질문의 내용 낱말이 들어 있거나, 다른 질문과 이어지는 낱말이 없는 두루뭉술한 대답)은 빼요. */
+var STOP = {};
+('i im i\'m you your my me a an the in on at to of and do does did is are am was be it its it\'s what how where when why who which can could would like have has get off often go there this that some any not no yes so too very please sure yes okay ok really').split(' ').forEach(function (w) { STOP[w] = 1; });
+function cw(t) { var o = {}; String(t).toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).forEach(function (w) { w = w.replace(/^'+|'+$/g, ''); if (w && !STOP[w] && !STOP[w.replace(/'s$/, '')]) o[w.replace(/'s$/, '')] = 1; }); return o; }
+function inter(a, b) { for (var k in a) if (b[k]) return true; return false; }
+function minus(a, b) { var o = {}; for (var k in a) if (!b[k]) o[k] = 1; return o; }
+function firstW(t) { return String(t).split(' ')[0].toLowerCase(); }
+function sameUnitQa(g, u, q, nc, rng) {
+  var U = QG.units(g)[u - 1], m = /^q:(.*)\|(.*)$/.exec(q.key); if (!m) return;
+  var Q0 = m[1], A0 = m[2], cq = cw(Q0), own = {}, cands = [];
+  U.qa.forEach(function (x) { if (x.q === Q0) own[x.a] = 1; });
+  if (q.k === 'qa') {
+    var otherQ = U.qa.filter(function (x) { return x.q !== Q0; }).map(function (x) { return minus(cw(x.q), cq); });
+    var pool = U.qa.map(function (x) { return x.a; }).concat(U.sentences.map(function (x) { return x.en; }).filter(function (t) { return !/\?$/.test(t); }));
+    var generic = !inter(cw(A0), cq); // 정답이 질문 낱말 없이 답하는 꼴(예: 위치)이면 같은 꼴 문장은 정답일 수 있어요
+    pool.forEach(function (t) {
+      if (own[t] || t === A0 || cands.indexOf(t) >= 0) return;
+      if (generic && firstW(t) === firstW(A0)) return;
+      var c = cw(t); if (inter(c, cq)) return;                 // 질문 낱말이 들어 있으면 정답일 수 있어요
+      if (otherQ.length) { if (!otherQ.some(function (o) { return inter(c, o); })) return; } // 다른 질문에 이어지는 낱말이 있어야 확실히 오답
+      else if (Object.keys(own).some(function (a) { return firstW(a) === firstW(t); })) return; // 질문이 한 가지뿐인 단원: 대답과 다른 꼴의 말만
+      cands.push(t);
+    });
+  } else {
+    var ca = cw(A0), qs = [];
+    U.qa.forEach(function (x) { if (qs.indexOf(x.q) < 0) qs.push(x.q); });
+    U.sentences.forEach(function (x) { if (/\?$/.test(x.en) && qs.indexOf(x.en) < 0) qs.push(x.en); });
+    qs.forEach(function (t) {
+      if (t === Q0) return;
+      if (U.qa.some(function (x) { return x.q === t && x.a === A0; })) return;
+      var c2 = cw(t), tie = inter(ca, minus(cq, c2)) || inter(ca, minus(c2, cq));
+      if (inter(ca, minus(c2, cq))) return;                     // 대답이 그 질문 쪽 낱말을 품으면 헷갈려요
+      if (firstW(t) === firstW(Q0) && !inter(ca, minus(cq, c2))) return; // 같은 꼴 질문인데 대답이 두루뭉술하면 둘 다 맞아요
+      if (!tie && firstW(t) === firstW(Q0)) return;
+      if (!Object.keys(ca).length && !/^(what|where|when|why|how|which|who)$/.test(firstW(t))) return; // 'Sure.' 같은 대답은 예/아니오 질문 모두에 맞을 수 있어요
+      cands.push(t);
+    });
+  }
+  var right = q.choices[q.ai].t, keep = QG.shuffle(cands, rng).slice(0, nc - 1);
+  /* 모자라면 원래(다른 단원) 보기로 채워요 */
+  var rest = q.choices.filter(function (c, i) { return i !== q.ai && keep.indexOf(c.t) < 0; }).map(function (c) { return c.t; });
+  rest.sort(function (x, y) { return (Object.keys(cw(x)).length ? 0 : 1) - (Object.keys(cw(y)).length ? 0 : 1); }); // 'Sure.' 같은 두루뭉술한 말은 맨 뒤로
+  if (q.k === 'qa2' && !Object.keys(cw(A0)).length) { // 두루뭉술한 대답('Sure.')에는 '무엇·어디·언제' 같은 질문만 오답으로
+    var wh = function (t) { return /^(what|where|when|why|how|which|who)$/.test(firstW(t)); };
+    rest = rest.filter(wh);
+    if (keep.length + rest.length < nc - 1) { var mq = []; QG.units(g).forEach(function (V) { V.qa.forEach(function (x) { if (wh(x.q) && mq.indexOf(x.q) < 0 && keep.indexOf(x.q) < 0 && rest.indexOf(x.q) < 0) mq.push(x.q); }); }); rest = rest.concat(QG.shuffle(mq, rng)); }
+  }
+  var spec = rest.filter(function (t) { return Object.keys(cw(t)).length; }), gen = rest.filter(function (t) { return !Object.keys(cw(t)).length; });
+  if (keep.length + spec.length < nc - 1 && q.k === 'qa') { // 두루뭉술한 말 대신 다른 단원의 또렷한 대답으로
+    var more = []; QG.units(g).forEach(function (V, vi) { if (vi === u - 1) return; V.qa.forEach(function (x) { var c = cw(x.a); if (firstW(x.q) !== firstW(Q0) && Object.keys(c).length && !inter(c, cq) && more.indexOf(x.a) < 0 && keep.indexOf(x.a) < 0 && spec.indexOf(x.a) < 0 && x.a !== right) more.push(x.a); }); });
+    spec = spec.concat(QG.shuffle(more, rng));
+  }
+  keep = keep.concat(spec, gen).slice(0, nc - 1);
+  var all = QG.shuffle([right].concat(keep), rng);
+  q.choices = all.map(function (t) { return { t: t }; }); q.ai = all.indexOf(right); q.su = Math.min(cands.length, nc - 1);
 }
 function puncLeak(q) {
   var t = q.choices.map(function (c) { return c.t; }); if (!t.some(function (x) { return / /.test(x); })) return false;
@@ -81,10 +140,10 @@ function newRun(o) {
     target: R.target, got: 0, mist: 0, firstOk: 0, score: 0, combo: 0, best: 0,
     used: {}, redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
     q: null, cool: 1.2, noQ: 0, over: false, win: false, endT: 0,
-    noSnd: !!o.noSnd, nudge: g === 4 ? 720 : 700, tilt: 0, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
+    noSnd: !!o.noSnd, lane: -1, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
     boss: R.boss ? { x: 195, y: 205, r: 26, hp: R.target, hpMax: R.target, hit: 0, dead: 0 } : null
   };
-  if (S.easy) { S.balls += 1; S.nudge *= 1.15; }
+  if (S.easy) { S.balls += 1; }
   return S;
 }
 
@@ -104,33 +163,31 @@ function pose(S, fromRedo) {
   S.noQ = 0;
   S.ev.push({ t: 'q', redo: !!q.redo });
 }
-function setNoSnd(S, on) { S.noSnd = !!on; if (S.q && S.q.q.fb && !S.q.done) { S.q.v = view(S, S.q.q); S.q.closed = []; } }
+function setNoSnd(S, on) { S.noSnd = !!on; if (S.q && S.q.q.fb && !S.q.done) { S.q.v = view(S, S.q.q); } }
 function markMast(S, key) { S.mastered[key] = 1; }
 function resolveRight(S, i) {
-  var Q = S.q, first = Q.wrong === 0, q = Q.q;
+  var Q = S.q, q = Q.q;
   Q.done = 1; Q.reveal = 1.0; Q.okIdx = i;
   if (q.redo) { S.redoOk++; markMast(S, q.key); }
-  else { S.got++; if (first) { S.firstOk++; markMast(S, q.key); } else if (S.redo.length < 4) S.redo.push(q); }
-  S.combo = first ? S.combo + 1 : 0; S.best = Math.max(S.best, S.combo);
-  var pts = (first ? 100 : 40) * (1 + Math.min(4, Math.floor(S.combo / 2)) * .5);
+  else { S.got++; S.firstOk++; markMast(S, q.key); }
+  S.combo++; S.best = Math.max(S.best, S.combo);
+  var pts = 100 * (1 + Math.min(4, Math.floor(S.combo / 2)) * .5);
   S.score += Math.round(pts);
   if (S.boss && !q.redo) { S.boss.hp = Math.max(0, S.boss.hp - 1); S.boss.hit = .5; }
   if (S.balls === 1) { S.save = Math.max(S.save, 8); S.ev.push({ t: 'rescue' }); }
   if (!S.extraGiven && (S.combo === 4 || (S.lost > 0 && !q.redo && S.got === Math.ceil(S.target / 2)))) { S.extraGiven = true; S.balls++; S.ev.push({ t: 'extra' }); }
-  S.ev.push({ t: 'right', first: first, pts: Math.round(pts), redo: !!q.redo, combo: S.combo, i: i, say: q.say || q.show });
+  S.ev.push({ t: 'right', first: true, pts: Math.round(pts), redo: !!q.redo, combo: S.combo, i: i, say: q.say || q.show });
 }
+/* 틀린 구멍: 그 문제는 끝(정답을 보여 주고 판 끝에 다시), 공은 아래로 튕겨요. 구멍을 닫아 소거하지 않아요. */
 function resolveWrong(S, i) {
-  var Q = S.q; Q.wrong++; Q.closed.push(i); S.mist++; S.combo = 0;
-  Q.fuse = Math.max(1.5, Q.fuse - 5);
-  S.ev.push({ t: 'wrong', i: i });
-  /* 남은 구멍이 정답 하나뿐이면 정답을 보여 주고 넘어가요 */
-  var open = Q.v.choices.length - Q.closed.length;
-  if (open <= 1) timeout(S, true);
+  var Q = S.q; Q.wrong++; Q.wrongIdx = i; S.mist++; S.combo = 0;
+  Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1;
+  if (!Q.q.redo && S.redo.length < 4) S.redo.push(Q.q);
+  S.ev.push({ t: 'wrong', i: i, ai: Q.v.ai, say: Q.q.say || Q.q.show });
 }
-function timeout(S, byWrong) {
+function timeout(S) {
   var Q = S.q; Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1;
-  if (!byWrong) S.mist++;
-  S.combo = 0;
+  S.mist++; S.combo = 0;
   if (!Q.q.redo && S.redo.length < 4) S.redo.push(Q.q);
   S.ev.push({ t: 'timeout', ai: Q.v.ai, say: Q.q.say || Q.q.show });
 }
@@ -144,7 +201,7 @@ function afterQ(S) {
 }
 function finish(S, win) {
   if (S.over) return; S.over = true; S.win = win; S.endT = S.t;
-  if (win) { S.stars = 1 + (S.lost <= (S.R.balls ? 2 : 1) ? 1 : 0) + (S.mist <= Math.ceil(S.target / 2) ? 1 : 0); if (S.boss) S.boss.dead = 1; }
+  if (win) { S.stars = 1 + (S.lost <= (S.R.balls ? 2 : 1) ? 1 : 0) + (S.mist <= Math.ceil(S.target / 3) ? 1 : 0); if (S.boss) S.boss.dead = 1; }
   else S.stars = 0;
   S.ev.push({ t: win ? 'win' : 'lose' });
 }
@@ -188,21 +245,12 @@ function physics(S, h) {
     f.w = f.s * (f.a - a0) / h;
   });
   if (S.boss && !S.boss.dead) S.boss.x = 195 + 92 * Math.sin(S.t * .55);
+  if (b.st === 'glide') return glide(S, h);
   if (b.st !== 'play') return;
   b.vy += GRAV * h;
-  /* 기울이기: 공이 위쪽에 있을 때 누르고 있는 쪽으로 공이 흘러가요 */
-  if (b.y < NUDGE_Y) { var nl = S.fl[0].down ? 1 : 0, nr = S.fl[1].down ? 1 : 0; if (nl !== nr) { b.vx += (nr - nl) * S.nudge * h; S.tilt = (nr - nl); } else S.tilt = 0; } else S.tilt = 0;
-  /* 열린 구멍은 공을 살짝 끌어당겨요 */
+  /* 문제가 열려 있을 때 떨어지는 공이 구멍 위 구역에 들어오면 둥실 떠서 천천히 내려와요(← → 로 구멍 고르기) */
   var Q = S.q;
-  if (Q && !Q.done) {
-    for (i = 0; i < Q.v.choices.length; i++) {
-      if (Q.closed.indexOf(i) >= 0) continue;
-      var hx = holePos(S, i, Q.v.choices.length), dx = hx - b.x, dy = HOLE_Y - b.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (b.vy < -60) continue; // 올라가는 공은 구멍 위를 지나가요
-      if (d < 40 && d > .5) { var f = 900 * (1 - d / 40); b.vx += dx / d * f * h; b.vy += dy / d * f * h * .5; }
-      if (d < 16) { capture(S, i, hx); return; }
-    }
-  }
+  if (Q && !Q.done && b.vy > 0 && b.y > GLIDE_TOP && b.y < HOLE_Y - 30 && b.x > 30 && b.x < 362) { startGlide(S); return; }
   b.x += b.vx * h; b.y += b.vy * h;
   var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > VMAX) { b.vx *= VMAX / sp; b.vy *= VMAX / sp; }
   var hard = 0;
@@ -220,15 +268,37 @@ function bumped(S, i, c) {
   S.score += 10; S.ev.push({ t: 'bump', i: i, x: c.x, y: c.y });
   if (!S.q && S.cool <= 0 && !S.over) pose(S, S.redoPhase);
 }
+function nearestLane(S, x) { var n = S.q.v.choices.length, best = 0, bd = 1e9; for (var i = 0; i < n; i++) { var d = Math.abs(holePos(S, i, n) - x); if (d < bd) { bd = d; best = i; } } return best; }
+function startGlide(S) {
+  var b = S.ball; b.st = 'glide'; b.vx = 0; b.vy = 0; S.lane = nearestLane(S, b.x); b.gt = 0;
+  S.ev.push({ t: 'glide', lane: S.lane });
+}
+function glide(S, h) {
+  var b = S.ball, Q = S.q;
+  if (!Q || Q.done) { b.st = 'play'; b.vy = 80; return; }
+  var n = Q.v.choices.length, tx = holePos(S, S.lane, n);
+  b.gt += h;
+  b.x += (tx - b.x) * Math.min(1, 9 * h);
+  var left = Math.max(MIN_GLIDE - b.gt, READ_T[S.g] * (S.easy ? 1.2 : 1) - Q.t, .25), v = Math.max(30, Math.min(240, (HOLE_Y - b.y) / left));
+  b.y += v * h;
+  if (b.y >= HOLE_Y) capture(S, S.lane, tx);
+}
+/* ← → : 공이 떠 있을 때는 구멍을 한 칸씩 옮겨요(플리퍼는 안 움직여요). 썼으면 true */
+function steer(S, dir) {
+  var b = S.ball; if (b.st !== 'glide' || !S.q || S.q.done) return false;
+  var n = S.q.v.choices.length, l = Math.max(0, Math.min(n - 1, S.lane + dir));
+  if (l !== S.lane) { S.lane = l; S.ev.push({ t: 'steer', lane: l }); }
+  return true;
+}
 function capture(S, i, hx) {
   var b = S.ball; b.st = 'held'; b.x = hx; b.y = HOLE_Y; b.vx = b.vy = 0; S.held = .9; b.hole = i;
   if (i === S.q.v.ai) { resolveRight(S, i); b.ok = 1; }
-  else { resolveWrong(S, i); b.ok = 0; S.held = .45; }
+  else { resolveWrong(S, i); b.ok = 0; S.held = .5; }
 }
 function eject(S) {
   var b = S.ball; b.st = 'play';
   if (b.ok) { b.vx = (S.rng() < .5 ? -1 : 1) * (110 + S.rng() * 80); b.vy = 60; }
-  else { b.vx = (195 - b.x) * .8 + (S.rng() - .5) * 100; b.vy = 300; }
+  else { b.vx = (195 - b.x) * .9 + (S.rng() - .5) * 60; b.vy = 420; }
   b.y = HOLE_Y + 22;
 }
 function drain(S) {
@@ -250,8 +320,9 @@ function step(S, dt) {
   if (S.save > 0 && b.st === 'play') S.save -= dt;
   if (S.shake > 0) S.shake -= dt;
   /* 발사대: 2초 기다리면 저절로 나가요(손을 떼도 판이 흘러가요) */
-  if (b.st === 'lane') { b.lt += dt; if (b.lt > 1.6) launch(S); }
+  if (b.st === 'lane') { b.lt += dt; if (b.lt > 1.3) launch(S); }
   if (b.st === 'held') { S.held -= dt; if (S.held <= 0) eject(S); }
+  if (b.st === 'glide') { b.trail.length = 0; }
   /* 공이 한곳에 멈춰 있으면 살짝 튕겨요 */
   if (b.st === 'play') {
     var sp = Math.abs(b.vx) + Math.abs(b.vy);
@@ -262,7 +333,7 @@ function step(S, dt) {
   if (Q) {
     Q.t += dt;
     if (Q.done) { Q.reveal -= dt; if (Q.reveal <= 0 && b.st !== 'held') afterQ(S); }
-    else if (b.st === 'play' || b.st === 'held') { Q.fuse -= dt; if (Q.fuse <= 0) timeout(S, false); }
+    else if (b.st === 'play') { Q.fuse -= dt; if (Q.fuse <= 0) timeout(S); } // 공이 떠 있는 동안은 시간이 멈춰요
   } else if (!S.over) {
     if (S.cool > 0) S.cool -= dt;
     else if (b.st === 'play') { S.noQ += dt; if (S.noQ > 4) pose(S, S.redoPhase); }
@@ -270,36 +341,42 @@ function step(S, dt) {
   if (S.redoPhase && !S.q && !S.redo.length && !S.over) finish(S, true);
 }
 
-/* ---- 자동 시험용 봇 (?auto=good|mid|bad|idle) — 시험에서만 공을 살짝 이끌어요 ---- */
-var BOTS = { good: { miss: .03, right: .97, steer: 1 }, mid: { miss: .12, right: .75, steer: .8 }, bad: { miss: .35, right: .3, steer: .45 }, idle: null };
-function botNew(mode) { return { B: BOTS[mode] || null, hold: [0, 0], cd: [0, 0], qid: null, aim: -1, mode: mode }; }
+/* ---- 자동 시험용 봇 (?auto=good|mid|bad|idle|human|rand) — 사람처럼 반응이 늦어요 ----
+ * know: 정답 구멍을 고를 확률(나머지는 아무 구멍), d: 보고 누르기까지 걸리는 시간(초), tap: 이어 누르는 간격, fe: 플리퍼 박자 어긋남(초), miss: 플리퍼를 아예 안 누를 확률 */
+var BOTS = {
+  good: { know: .97, d: [.15, .3], tap: [.1, .2], fe: .03, miss: .05 },
+  mid: { know: .8, d: [.15, .45], tap: [.12, .3], fe: .05, miss: .12 },
+  human: { know: 1, d: [.15, .45], tap: [.12, .3], fe: .05, miss: .12 },
+  rand: { know: 0, d: [.15, .45], tap: [.12, .3], fe: .05, miss: .12 },
+  bad: { know: 0, d: [.3, .6], tap: [.2, .4], fe: .08, miss: .3 },
+  idle: null
+};
+function botNew(mode) { return { B: BOTS[mode] || null, mode: mode, hold: [0, 0], cd: [0, 0], plan: [-1, -1], gl: null, act: 0, aim: -1, stat: { right: 0, wrong: 0 } }; }
+function U(r, a) { return a[0] + r() * (a[1] - a[0]); }
 function botTick(S, bot, dt) {
   if (!bot.B || S.over) return;
   var B = bot.B, b = S.ball, rng = Math.random;
-  if (b.st === 'lane' && b.lt > .4) launch(S);
+  if (b.st === 'lane' && b.lt > .4 + U(rng, B.d)) launch(S);
+  /* 플리퍼: 공이 닿을 때를 내다보고 누르지만 박자가 조금씩 어긋나요 */
   for (var s = 0; s < 2; s++) {
     var f = S.fl[s];
     if (bot.hold[s] > 0) { bot.hold[s] -= dt; if (bot.hold[s] <= 0) setFlip(S, s, false); continue; }
     if (bot.cd[s] > 0) { bot.cd[s] -= dt; continue; }
-    if (b.st !== 'play' || b.vy < -40) continue;
-    var tp = flTip(f), dx = tp[0] - f.px, dy = tp[1] - f.py, L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((b.x - f.px) * dx + (b.y - f.py) * dy) / L2));
-    var d = Math.hypot(b.x - (f.px + t * dx), b.y - (f.py + t * dy));
-    if (d < 26 && t > .12) { bot.cd[s] = .4; if (rng() < B.miss) continue; setFlip(S, s, true); bot.hold[s] = .2; }
+    if (b.st !== 'play' || b.vy < -40 || b.y < 520) { bot.plan[s] = -1; continue; }
+    if (bot.plan[s] < 0) bot.plan[s] = .08 + (rng() * 2 - 1) * B.fe * 1.7;
+    var la = bot.plan[s], px = b.x + b.vx * la, py = b.y + b.vy * la + GRAV * la * la / 2;
+    var tp = flTip(f), dx = tp[0] - f.px, dy = tp[1] - f.py, L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((px - f.px) * dx + (py - f.py) * dy) / L2));
+    var d = Math.hypot(px - (f.px + t * dx), py - (f.py + t * dy));
+    if (d < 20 && t > .1) { bot.cd[s] = .4; bot.plan[s] = -1; if (rng() < B.miss) continue; setFlip(S, s, true); bot.hold[s] = .2; }
   }
+  /* 구멍 고르기: 공이 뜨면 잠깐 뒤에 마음을 정하고, 한 칸씩 눌러 옮겨요 */
   var Q = S.q;
-  if (Q && !Q.done) {
-    if (bot.qid !== Q) { bot.qid = Q; var n = Q.v.choices.length, w = []; for (var i = 0; i < n; i++) if (i !== Q.v.ai) w.push(i); bot.aim = rng() < B.right ? Q.v.ai : w[Math.floor(rng() * w.length)]; }
-    if (Q.closed.indexOf(bot.aim) >= 0) bot.aim = Q.v.ai;
-    if (b.st === 'play' && b.y < NUDGE_Y - 20 && bot.hold[0] <= 0 && bot.hold[1] <= 0) {
-      var hx = holePos(S, bot.aim, Q.v.choices.length), want = 0, tf = .25;
-      if (b.y < HOLE_Y) { var A = GRAV / 2, Bq = b.vy, Cq = b.y - HOLE_Y, disc = Bq * Bq - 4 * A * Cq; tf = disc > 0 ? (-Bq + Math.sqrt(disc)) / (2 * A) : .25; }
-      var ahead = hx - (b.x + b.vx * Math.min(tf, .8));
-      if (Math.abs(ahead) > 14) want = ahead > 0 ? 1 : -1;
-      if (rng() > B.steer) want = 0;
-      setFlip(S, 0, want < 0); setFlip(S, 1, want > 0); bot.steering = 1;
-    }
-  } else if (bot.steering && bot.hold[0] <= 0 && bot.hold[1] <= 0) { setFlip(S, 0, false); setFlip(S, 1, false); bot.steering = 0; }
-  if (b.y >= NUDGE_Y - 20 && bot.steering) { if (bot.hold[0] <= 0) setFlip(S, 0, false); if (bot.hold[1] <= 0) setFlip(S, 1, false); bot.steering = 0; }
+  if (b.st === 'glide' && Q && !Q.done) {
+    if (bot.gl !== Q) { bot.gl = Q; bot.act = U(rng, B.d); var n = Q.v.choices.length; bot.aim = rng() < B.know ? Q.v.ai : Math.floor(rng() * n); }
+    bot.act -= dt;
+    if (bot.act <= 0 && S.lane !== bot.aim) { steer(S, bot.aim > S.lane ? 1 : -1); bot.act = U(rng, B.tap); }
+  }
+  for (var k = 0; k < S.ev.length; k++) { var e = S.ev[k]; if (e.t === 'right' && !e.redo) bot.stat.right++; else if (e.t === 'wrong') bot.stat.wrong++; }
 }
 
 /* node 시뮬레이션: 한 판을 끝까지 */
@@ -311,5 +388,5 @@ function simulate(o, mode) {
 
 root.PB = { TW: TW, TH: TH, BR: BR, WALLS: WALLS, SLINGS: SLINGS, BUMPERS: BUMPERS, HOLE_Y: HOLE_Y, HOLE_X: HOLE_X, COLS: COLS, LETTERS: LETTERS, FLEN: FLEN, FRAD: FRAD,
   ROUNDS: ROUNDS, REVK: REVK, total: total, newRun: newRun, step: step, setFlip: setFlip, launch: launch, setNoSnd: setNoSnd, holePos: holePos, flTip: flTip,
-  botNew: botNew, botTick: botTick, simulate: simulate, makeQ: makeQ, view: view, mulberry: mulberry, LANE_X: LANE_X, LANE_Y: LANE_Y };
+  botNew: botNew, botTick: botTick, steer: steer, GLIDE_TOP: GLIDE_TOP, simulate: simulate, makeQ: makeQ, view: view, mulberry: mulberry, LANE_X: LANE_X, LANE_Y: LANE_Y };
 })(typeof window !== 'undefined' ? window : globalThis);
