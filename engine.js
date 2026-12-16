@@ -37,9 +37,9 @@ var R4 = [
 var R6 = [
   { id: 'signal', name: '신호 구멍', qk: ['mean6', 'qa'], nc: 3, target: 7, fuse: 26, hint: '뜻과 대답 구멍으로!' },
   { id: 'qa', name: '묻고 답하기', qk: ['qa', 'qa2'], nc: 4, target: 7, fuse: 28, hint: '구멍이 넷이에요' },
-  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, target: 8, fuse: 26, slide: .6, hint: '구멍이 움직여요!' },
+  { id: 'blank', name: '빈칸 구멍', qk: ['blank', 'okSent'], nc: 4, target: 7, fuse: 26, slide: .4, hint: '구멍이 움직여요!' },
   { id: 'boss', name: '고철 로봇', qk: ['listenS', 'qa', 'blank'], nc: 4, balls: 4, target: 8, fuse: 26, boss: 1, hint: '정답으로 로봇을 쳐요!' },
-  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, balls: 4, target: 9, fuse: 24, slide: .9, rev: 1, hint: '지난 단원도 나와요' }
+  { id: 'mix', name: '섞어 도전', qk: ['rev'], nc: 4, balls: 4, target: 9, fuse: 24, slide: .6, rev: 1, hint: '지난 단원도 나와요' }
 ];
 var ROUNDS = { 4: R4, 6: R6 };
 var REVK = { 4: ['pic', 'mean', 'listen', 'first', 'miss'], 6: ['mean6', 'qa', 'qa2', 'blank', 'okSent', 'listenS'] };
@@ -136,17 +136,18 @@ function newRun(o) {
     ball: { x: LANE_X, y: LANE_Y, vx: 0, vy: 0, st: 'lane', lt: 0, slow: 0, trail: [] },
     fl: FL.map(function (f) { return { px: f.px, py: f.py, s: f.s, a: A_REST, w: 0, down: false }; }),
     bump: BUMPERS.map(function () { return 0; }), slingF: [0, 0],
-    balls: R.balls || 3, lost: 0, save: 0, saveUsed: false, rescue: 0, extraGiven: false,
+    balls: 3, bonusBall: (R.balls || 3) > 3 ? 1 : 0, lost: 0, save: 0, saveUsed: false, rescue: 0, extraGiven: false,
     target: R.target, got: 0, mist: 0, firstOk: 0, score: 0, combo: 0, best: 0,
     used: {}, redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
     q: null, cool: 1.2, noQ: 0, over: false, win: false, endT: 0,
-    noSnd: !!o.noSnd, lane: -1, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
+    noSnd: !!o.noSnd, lane: -1, touched: false, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
     boss: R.boss ? { x: 195, y: 205, r: 26, hp: R.target, hpMax: R.target, hit: 0, dead: 0 } : null
   };
   if (S.easy) { S.balls += 1; }
   return S;
 }
 
+/* 4공 판(bonusBall)은 셋으로 시작하고 첫 정답 때 넷째 공을 줘요(손 떼면 30초 안에 끝나게) */
 /* ---- 문제 걸기·풀기 ---- */
 function holePos(S, i, n) {
   var bx = HOLE_X[n][i], sl = S.R.slide || 0;
@@ -174,6 +175,7 @@ function resolveRight(S, i) {
   var pts = 100 * (1 + Math.min(4, Math.floor(S.combo / 2)) * .5);
   S.score += Math.round(pts);
   if (S.boss && !q.redo) { S.boss.hp = Math.max(0, S.boss.hp - 1); S.boss.hit = .5; }
+  if (S.bonusBall) { S.bonusBall = 0; S.balls++; S.ev.push({ t: 'extra' }); }
   if (S.balls === 1) { S.save = Math.max(S.save, 8); S.ev.push({ t: 'rescue' }); }
   if (!S.extraGiven && (S.combo === 4 || (S.lost > 0 && !q.redo && S.got === Math.ceil(S.target / 2)))) { S.extraGiven = true; S.balls++; S.ev.push({ t: 'extra' }); }
   S.ev.push({ t: 'right', first: true, pts: Math.round(pts), redo: !!q.redo, combo: S.combo, i: i, say: q.say || q.show });
@@ -234,7 +236,7 @@ function circHit(b, c, e, kick) {
 }
 function flTip(f) { return [f.px + f.s * FLEN * Math.cos(f.a), f.py + FLEN * Math.sin(f.a)]; }
 
-function setFlip(S, side, down) { var f = S.fl[side]; if (f.down !== down) { f.down = down; if (down) S.ev.push({ t: 'flip', s: side }); } }
+function setFlip(S, side, down) { var f = S.fl[side]; if (down) S.touched = true; if (f.down !== down) { f.down = down; if (down) S.ev.push({ t: 'flip', s: side }); } }
 function launch(S) { var b = S.ball; if (b.st !== 'lane' || S.over) return false; b.st = 'play'; b.vx = -10 - S.rng() * 30; b.vy = -1180 - S.rng() * 90; b.y = LANE_Y - 2; if (!S.saveUsed) S.save = Math.max(S.save, S.g === 4 ? 4 : 3); S.ev.push({ t: 'launch' }); return true; }
 
 function physics(S, h) {
@@ -250,7 +252,7 @@ function physics(S, h) {
   b.vy += GRAV * h;
   /* 문제가 열려 있을 때 떨어지는 공이 구멍 위 구역에 들어오면 둥실 떠서 천천히 내려와요(← → 로 구멍 고르기) */
   var Q = S.q;
-  if (Q && !Q.done && b.vy > 0 && b.y > GLIDE_TOP && b.y < HOLE_Y - 30 && b.x > 30 && b.x < 362) { startGlide(S); return; }
+  if (Q && !Q.done && S.touched && b.vy > 0 && b.y > GLIDE_TOP && b.y < HOLE_Y - 30 && b.x > 30 && b.x < 362) { startGlide(S); return; }
   b.x += b.vx * h; b.y += b.vy * h;
   var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > VMAX) { b.vx *= VMAX / sp; b.vy *= VMAX / sp; }
   var hard = 0;
@@ -285,7 +287,7 @@ function glide(S, h) {
 }
 /* ← → : 공이 떠 있을 때는 구멍을 한 칸씩 옮겨요(플리퍼는 안 움직여요). 썼으면 true */
 function steer(S, dir) {
-  var b = S.ball; if (b.st !== 'glide' || !S.q || S.q.done) return false;
+  var b = S.ball; S.touched = true; if (b.st !== 'glide' || !S.q || S.q.done) return false;
   var n = S.q.v.choices.length, l = Math.max(0, Math.min(n - 1, S.lane + dir));
   if (l !== S.lane) { S.lane = l; S.ev.push({ t: 'steer', lane: l }); }
   return true;
