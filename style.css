@@ -173,3 +173,18 @@ kbd{background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;font-famil
 .card{max-height:96vh;overflow:auto}.card>*{flex:none}
 /* 판 고르기: 화면이 낮으면 넘겨 봐요 */
 @media (max-width:560px),(max-height:480px){#rounds{overflow-x:hidden;overflow-y:auto}#rounds>*{flex:none}}
+/* 문제: 휴대폰에서도 보기 네 개가 모두 보이게 */
+@media (max-aspect-ratio:1/1) and (max-width:560px){#qmain{gap:6px}#choices{margin-top:0;gap:3px}#choices .ch{padding:3px 8px}#choices .bd{width:28px;height:28px;font-size:14px}.sayb{width:46px;height:46px}#qcard{min-height:0}}
+@media (max-aspect-ratio:1/1) and (max-height:700px){#tableBox{height:47%}.qrow{min-height:40px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#qmain{gap:6px}#qtext{font-size:24px}.qrow{min-height:44px}.sayb{width:44px;height:44px}#qcard{min-height:0;padding:10px 14px}#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:0}#choices .ch{font-size:19px;padding:5px 10px;gap:8px}#choices .bd{width:30px;height:30px;font-size:15px}}
+#choices.t1{gap:3px}#choices.t1 .ch{font-size:17px;padding:2px 8px;gap:8px;border-width:2px}#choices.t1 .bd{width:26px;height:26px;font-size:13px;border-width:2px}
+#choices.t1 .tx.big{font-size:26px}#choices.t2 .tx.big{font-size:21px}
+#choices.t2{gap:2px}#choices.t2 .ch{font-size:15px;line-height:1.1;padding:0 8px;gap:8px;border-width:2px}#choices.t2 .bd{width:22px;height:22px;font-size:12px;border-width:2px}
+/* 공이 뜨면 답이 단추처럼 보이게 */
+#qcard.gl .ch{cursor:pointer}#qcard.gl .ch:not(.sel){background:#fff;border-color:#cfc3ff;box-shadow:0 3px 0 #cfc3ff}
+/* 세로로 세운 태블릿: 글자를 크게 */
+@media (max-aspect-ratio:1/1) and (min-width:700px){#panel{max-width:740px}#qtext{font-size:30px}.ch{font-size:24px;padding:8px 14px;gap:14px}.ch .bd{width:40px;height:40px;font-size:18px}#qsub{display:block}.qrow{min-height:60px}#choices{gap:8px}}
+/* 보기가 넷이면 세로 태블릿에서 두 줄 두 칸으로 */
+@media (max-aspect-ratio:1/1) and (min-width:700px){#choices:has(.ch:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center}#choices:has(.ch:nth-child(4)) .ch{font-size:22px;line-height:1.2;padding:7px 12px;gap:10px}#choices:has(.ch:nth-child(4)) .bd{width:36px;height:36px}}
+/* 휴대폰: 점수 동그라미가 한 줄에 */
+@media (max-aspect-ratio:1/1) and (max-width:560px){#prog{gap:3px}#prog i{width:11px;height:11px}}

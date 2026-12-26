@@ -96,7 +96,7 @@ function resize() {
   var box = $('#tableBox'), r = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); scale = r.width / PB.TW;
 }
-window.addEventListener('resize', function () { if (G.screen === 'game') resize(); });
+window.addEventListener('resize', function () { if (G.screen === 'game') { resize(); fitQ(); } });
 
 function renderHud() {
   var S = G.S, h = '';
@@ -108,6 +108,8 @@ function renderHud() {
   $('#prog').innerHTML = p;
 }
 var LISTEN = { listen: 1, listenS: 1 };
+/* 보기가 칸을 넘치면 글자와 간격을 줄여 모두 보이게 */
+function fitQ() { var c = $('#choices'); c.className = ''; ['t1', 't2'].forEach(function (k) { if (c.scrollHeight > c.clientHeight + 2) c.className = k; }); }
 function renderQ() {
   var S = G.S, Q = S.q, card = $('#qcard');
   if (!Q) { card.classList.remove('has'); G.lastQ = null; return; }
@@ -127,12 +129,12 @@ function renderQ() {
     $('#bNoSnd').classList.toggle('on', !!(LISTEN[q.k] && !v.fb));
     var h = '';
     v.choices.forEach(function (c, i) { h += '<div class="ch" data-i="' + i + '"><span class="bd" style="background:' + PB.COLS[i] + '">' + PB.LETTERS[i] + '</span><span class="tx' + (c.big ? ' big' : '') + '">' + esc(c.t) + '</span></div>'; });
-    $('#choices').innerHTML = h;
+    $('#choices').innerHTML = h; fitQ();
     if (listen && !AUTO) { var at = Date.now(); CORE.say(q.say, S.g === 4 ? .8 : .9); setTimeout(function () { if (G.S === S && S.q === Q && !Q.done && CORE.lastSpoke() < at && !G.paused && !document.hidden) { PB.setNoSnd(S, true); G.noSnd = true; toast('글자로 보여 줄게요'); renderQ(); } }, 3000); }
     else if (q.say && !q.sayAfter && !AUTO && (q.k === 'qa' || q.k === 'qa2' || (q.k === 'mean6' && /[A-Za-z]/.test(q.text)))) CORE.say(q.say, .9);
   }
   var rows = document.querySelectorAll('#choices .ch');
-  rows.forEach(function (r, i) { r.classList.toggle('closed', !!(Q.done && Q.wrongIdx === i)); r.classList.toggle('ok', !!(Q.done && Q.okIdx === i)); r.classList.toggle('sel', S.ball.st === 'glide' && S.lane === i); });
+  rows.forEach(function (r, i) { r.classList.toggle('closed', !!(Q.done && Q.wrongIdx === i)); r.classList.toggle('ok', !!(Q.done && Q.okIdx === i)); r.classList.toggle('sel', S.ball.st === 'glide' ? S.lane === i : !Q.done && S.want === i); });
   $('#qcard').classList.toggle('gl', S.ball.st === 'glide' && !Q.done);
   var f = Math.max(0, Q.fuse / Q.fuseMax); $('#fuse i').style.transform = 'scaleX(' + (Q.done ? 0 : f) + ')'; $('#fuse').classList.toggle('low', f < .3);
 }
@@ -265,6 +267,8 @@ var game = $('#game');
 game.addEventListener('pointerdown', function (e) {
   if (e.target.closest('button') || e.target.closest('.ov')) return;
   CORE.ac(); e.preventDefault();
+  // 답 누르기. 문제가 막 나온 순간과 공이 아래쪽에 있을 때 누른 것은 플리퍼로 쳐요
+  var ch = e.target.closest('.ch'), Q = G.S && G.S.q; if (ch && Q && !Q.done && !G.paused && Q.t > .4 && (G.S.ball.st === 'glide' || G.S.ball.y < PB.HOLE_Y)) { PB.pick(G.S, +ch.dataset.i); return; }
   var tb = $('#tableBox').getBoundingClientRect(), side = e.clientX < tb.left + tb.width / 2 ? 0 : 1; ptr[e.pointerId] = side; press(side, true); // 판 가운데가 기준
 });
 function pup(e) { if (!(e.pointerId in ptr)) return; var side = ptr[e.pointerId]; delete ptr[e.pointerId]; if (!sideHeld(side)) press(side, false); }
@@ -274,7 +278,7 @@ window.addEventListener('keydown', function (e) {
   if (G.screen !== 'game') return;
   if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
   if (G.paused && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); setPause(false); return; } // 돌아와서 한 번에 이어 하기
-  if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') { e.preventDefault(); if (G.S && !G.paused) PB.launch(G.S); return; }
+  if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') { e.preventDefault(); if (G.S && !G.paused && !e.repeat) { if (G.S.ball.st === 'glide') PB.pick(G.S, G.S.lane); else PB.launch(G.S); } return; }
   if (e.code in KL) { e.preventDefault(); if (e.repeat) return; var s = KL[e.code]; keysDown[s]++; CORE.ac(); press(s, true); }
 });
 window.addEventListener('keyup', function (e) {

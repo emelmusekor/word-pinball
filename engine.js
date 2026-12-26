@@ -55,7 +55,7 @@ function makeQ(S) {
   for (var k = 0; k < 8 && (!q || q.type !== 'pick' || (k < 7 && puncLeak(q))); k++) q = QG.make(S.g, u, kind, rng, { nc: R.nc, avoid: S.used });
   if (q && q.type === 'pick' && puncLeak(q)) q.choices.forEach(function (c) { c.t = c.t.replace(/[.?!]+$/, ''); }); // 끝 부호가 답을 알려 주지 않게
   if (!q || q.type !== 'pick') q = QG.make(S.g, u, S.g === 4 ? 'mean' : 'mean6', rng, { nc: R.nc, avoid: S.used });
-  if (S.g === 6 && (q.k === 'qa' || q.k === 'qa2')) { sameUnitQa(S.g, u, q, R.nc, rng); if (puncLeak(q)) q.choices.forEach(function (c) { c.t = c.t.replace(/[.?!]+$/, ''); }); }
+  if (S.g === 6 && (q.k === 'qa' || q.k === 'qa2')) { sameUnitQa(S.g, u, q, R.nc, rng); var dots = q.choices.filter(function (c) { return /[.?!]$/.test(c.t); }).length; if (puncLeak(q) || (dots && dots < q.choices.length)) q.choices.forEach(function (c) { c.t = c.t.replace(/[.?!]+$/, ''); }); }
   S.used[q.key] = 1;
   return q;
 }
@@ -170,7 +170,7 @@ function newRun(o) {
     target: R.target, got: 0, mist: 0, firstOk: 0, score: 0, combo: 0, best: 0,
     used: {}, again: [], redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
     q: null, cool: 1.2, noQ: 0, over: false, win: false, endT: 0,
-    noSnd: !!o.noSnd, lane: -1, touched: false, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
+    noSnd: !!o.noSnd, lane: -1, touched: false, hand: false, idleQ: false, go: false, want: -1, actT: null, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
     boss: R.boss ? { x: 195, y: 205, r: 26, hp: R.target, hpMax: R.target, hit: 0, dead: 0 } : null
   };
   if (S.easy) { S.balls += 1; }
@@ -185,16 +185,23 @@ function holePos(S, i, n) {
   var amp = n === 4 ? 18 : 30;
   return bx + amp * Math.sin(S.t * sl * 1.6 + i * 1.3);
 }
+/* 문제와 보기를 끝까지 읽을 시간(초): 영어는 1초에 5글자, 우리말은 9글자. 손을 떼고 있으면 짧게 */
+function readTime(S, v) {
+  if (S.idleQ) return READ_T[S.g];
+  var s = (v.text || '') + v.choices.map(function (c) { return c.t; }).join(''), n = function (re) { return (s.match(re) || []).length; };
+  return Math.max(READ_T[S.g], Math.min(26, 2 + n(/[A-Za-z]/g) / 5 + n(/[가-힣]/g) / 9));
+}
 function pose(S, fromRedo) {
   var q;
   if (fromRedo) { q = reshuffle(JSON.parse(JSON.stringify(S.redo.shift())), S.rng); q.redo = 1; }
   else q = makeQ(S);
   var v = view(S, q);
   S.q = { q: q, v: v, fuse: S.R.fuse * (S.easy ? 1.25 : 1), fuseMax: S.R.fuse * (S.easy ? 1.25 : 1), wrong: 0, closed: [], reveal: 0, done: 0, t: 0 };
+  S.q.read = readTime(S, v); S.hand = false; S.want = -1;
   S.noQ = 0;
   S.ev.push({ t: 'q', redo: !!q.redo });
 }
-function setNoSnd(S, on) { S.noSnd = !!on; if (S.q && S.q.q.fb && !S.q.done) { S.q.v = view(S, S.q.q); } }
+function setNoSnd(S, on) { S.noSnd = !!on; if (S.q && S.q.q.fb && !S.q.done) { S.want = -1; S.q.v = view(S, S.q.q); } }
 function markMast(S, key) { S.mastered[key] = 1; }
 function resolveRight(S, i) {
   var Q = S.q, q = Q.q;
@@ -224,6 +231,7 @@ function timeout(S) {
   S.ev.push({ t: 'timeout', ai: Q.v.ai, say: Q.q.say || Q.q.show });
 }
 function afterQ(S) {
+  S.idleQ = !S.hand; // 이 문제 동안 손을 한 번도 안 댔으면 다음 문제는 기다려 주지 않아요
   S.q = null; S.cool = .9;
   if (S.redoPhase) { if (!S.redo.length) finish(S, true); return; }
   if (S.got >= S.target) {
@@ -266,7 +274,7 @@ function circHit(b, c, e, kick) {
 }
 function flTip(f) { return [f.px + f.s * FLEN * Math.cos(f.a), f.py + FLEN * Math.sin(f.a)]; }
 
-function setFlip(S, side, down) { var f = S.fl[side]; if (down) S.touched = true; if (f.down !== down) { f.down = down; if (down) S.ev.push({ t: 'flip', s: side }); } }
+function setFlip(S, side, down) { var f = S.fl[side]; if (down) S.touched = S.hand = true; if (f.down !== down) { f.down = down; if (down) S.ev.push({ t: 'flip', s: side }); } }
 function launch(S) { var b = S.ball; if (b.st !== 'lane' || S.over) return false; b.st = 'play'; b.vx = -10 - S.rng() * 30; b.vy = -1180 - S.rng() * 90; b.y = LANE_Y - 2; if (!S.saveUsed) S.save = Math.max(S.save, S.g === 4 ? 4 : 3); S.ev.push({ t: 'launch' }); return true; }
 
 /* 튕김판은 안쪽 면만 튕겨 줘요. 바깥 면(안내길 쪽)까지 튕기면 공이 안내길에 갇혀 안 내려와요 */
@@ -304,8 +312,9 @@ function bumped(S, i, c) {
 }
 function nearestLane(S, x) { var n = S.q.v.choices.length, best = 0, bd = 1e9; for (var i = 0; i < n; i++) { var d = Math.abs(holePos(S, i, n) - x); if (d < bd) { bd = d; best = i; } } return best; }
 function startGlide(S) {
-  var b = S.ball; b.st = 'glide'; b.vx = 0; b.vy = 0; S.lane = nearestLane(S, b.x); b.gt = 0;
+  var b = S.ball; b.st = 'glide'; b.vx = 0; b.vy = 0; S.lane = nearestLane(S, b.x); b.gt = 0; S.go = false; S.actT = null;
   S.ev.push({ t: 'glide', lane: S.lane });
+  if (S.want >= 0) pick(S, S.want);
 }
 function glide(S, h) {
   var b = S.ball, Q = S.q;
@@ -313,13 +322,18 @@ function glide(S, h) {
   var n = Q.v.choices.length, tx = holePos(S, S.lane, n);
   b.gt += h;
   b.x += (tx - b.x) * Math.min(1, 9 * h);
-  var left = Math.max(MIN_GLIDE - b.gt, READ_T[S.g] * (S.easy ? 1.2 : 1) - Q.t, .25), v = Math.max(30, Math.min(240, (HOLE_Y - b.y) / left));
+  // 읽을 시간만큼 떠 있다가 내려와요. 한 칸이라도 옮기면 남은 시간은 반, 답을 바로 누르면 곧장 내려가요
+  var rest = Q.read * (S.easy ? 1.2 : 1) - Q.t, wait = S.actT == null ? rest : Math.max(2 - (S.t - S.actT), rest * .5);
+  var left = S.go ? .3 : Math.max(MIN_GLIDE - b.gt, wait, .25), v = Math.max(10, Math.min(S.go ? 420 : 240, (HOLE_Y - b.y) / left));
   b.y += v * h;
   if (b.y >= HOLE_Y) capture(S, S.lane, tx);
 }
+/* 답을 바로 눌러 그 구멍으로. 공이 뜨기 전에 누르면 기억했다가 뜰 때 넣어요 */
+function pick(S, i) { S.touched = S.hand = true; if (!S.q || S.q.done || !S.q.v.choices[i]) return; S.want = i; if (S.ball.st !== 'glide') return; S.go = true; if (i !== S.lane) S.ev.push({ t: 'steer', lane: i }); S.lane = i; }
 /* ← → : 공이 떠 있을 때는 구멍을 한 칸씩 옮겨요(플리퍼는 안 움직여요). 썼으면 true */
 function steer(S, dir) {
-  var b = S.ball; S.touched = true; if (b.st !== 'glide' || !S.q || S.q.done) return false;
+  var b = S.ball; S.touched = S.hand = true; if (b.st !== 'glide' || !S.q || S.q.done) return false;
+  S.actT = S.t;
   var n = S.q.v.choices.length, l = Math.max(0, Math.min(n - 1, S.lane + dir));
   if (l !== S.lane) { S.lane = l; S.ev.push({ t: 'steer', lane: l }); }
   return true;
@@ -411,7 +425,7 @@ function botTick(S, bot, dt) {
   if (b.st === 'glide' && Q && !Q.done) {
     if (bot.gl !== Q) { bot.gl = Q; bot.act = U(rng, B.d); var n = Q.v.choices.length; bot.aim = rng() < B.know ? Q.v.ai : Math.floor(rng() * n); }
     bot.act -= dt;
-    if (bot.act <= 0 && S.lane !== bot.aim) { steer(S, bot.aim > S.lane ? 1 : -1); bot.act = U(rng, B.tap); }
+    if (bot.act <= 0) { if (S.lane !== bot.aim) { steer(S, bot.aim > S.lane ? 1 : -1); bot.act = U(rng, B.tap); } else if (!S.go) pick(S, S.lane); }
   }
   for (var k = 0; k < S.ev.length; k++) { var e = S.ev[k]; if (e.t === 'right' && !e.redo) bot.stat.right++; else if (e.t === 'wrong') bot.stat.wrong++; }
 }
@@ -425,5 +439,5 @@ function simulate(o, mode) {
 
 root.PB = { TW: TW, TH: TH, BR: BR, WALLS: WALLS, SLINGS: SLINGS, BUMPERS: BUMPERS, HOLE_Y: HOLE_Y, HOLE_X: HOLE_X, COLS: COLS, LETTERS: LETTERS, FLEN: FLEN, FRAD: FRAD,
   ROUNDS: ROUNDS, REVK: REVK, total: total, newRun: newRun, step: step, setFlip: setFlip, launch: launch, setNoSnd: setNoSnd, holePos: holePos, flTip: flTip,
-  botNew: botNew, botTick: botTick, steer: steer, GLIDE_TOP: GLIDE_TOP, simulate: simulate, makeQ: makeQ, view: view, mulberry: mulberry, LANE_X: LANE_X, LANE_Y: LANE_Y };
+  botNew: botNew, botTick: botTick, steer: steer, pick: pick, GLIDE_TOP: GLIDE_TOP, simulate: simulate, makeQ: makeQ, view: view, mulberry: mulberry, LANE_X: LANE_X, LANE_Y: LANE_Y };
 })(typeof window !== 'undefined' ? window : globalThis);
