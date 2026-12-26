@@ -94,7 +94,7 @@ function banner(t, s, ms) { var b = $('#banner'); b.innerHTML = '<b>' + esc(t) +
 var cv = $('#cv'), ctx = cv.getContext('2d'), scale = 1, dpr = 1;
 function resize() {
   var box = $('#tableBox'), r = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); scale = r.width / PB.TW;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); scale = PB.px = r.width / PB.TW;
 }
 window.addEventListener('resize', function () { if (G.screen === 'game') { resize(); fitQ(); } });
 

@@ -37,14 +37,15 @@ function background(c, th, g, t) {
 function labelFit(c, tx, big, maxW) {
   if (big) return { font: '30px "Segoe UI Emoji","Apple Color Emoji",sans-serif' };
   if (tx.length > 16) return null;
+  var lo = 10 / (PB.px || 1); /* 화면에서 10px 보다 작아지면 안 적음(아래 카드에 같은 말이 있음) */
   var F = function (s) { return '800 ' + s + 'px system-ui,"Malgun Gothic",sans-serif'; };
-  for (var s = 19; s >= 12; s--) {
+  for (var s = 19; s >= Math.max(12, lo); s--) {
     c.font = F(s); var w1 = c.measureText(tx).width + 12;
     if (w1 <= maxW) return { font: F(s), size: s, lines: [tx], w: Math.max(30, w1) };
   }
   var sp = tx.indexOf(' ', Math.floor(tx.length / 2) - 3); if (sp < 0) sp = tx.lastIndexOf(' ');
   var L = sp > 0 ? [tx.slice(0, sp), tx.slice(sp + 1)] : [tx.slice(0, Math.ceil(tx.length / 2)), tx.slice(Math.ceil(tx.length / 2))];
-  for (s = 15; s >= 11; s--) {
+  for (s = 15; s >= Math.max(11, lo); s--) {
     c.font = F(s); var w2 = Math.max(c.measureText(L[0]).width, c.measureText(L[1]).width) + 12;
     if (w2 <= maxW) return { font: F(s), size: s, lines: L, w: w2 };
   }
@@ -96,9 +97,9 @@ function holes(c, S, t, F) {
     c.beginPath(); c.arc(0, 0, 21, 0, 6.3); c.stroke(); c.shadowBlur = 0;
     if (closed) { c.strokeStyle = '#ff5a5a'; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, -10); c.lineTo(10, 10); c.moveTo(10, -10); c.lineTo(-10, 10); c.stroke(); }
     /* 글자 표(위) */
-    c.fillStyle = closed ? '#666' : col; c.beginPath(); c.arc(0, -36, 13, 0, 6.3); c.fill();
+    c.fillStyle = closed ? '#666' : col; var z = Math.max(1, Math.min(1.5, .82 / (PB.px || 1))), ly = -36 - 13 * (z - 1); c.beginPath(); c.arc(0, ly, 13 * z, 0, 6.3); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = '#fff'; c.font = '900 15px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PB.LETTERS[i], 0, -35);
+    c.fillStyle = '#fff'; c.font = '900 ' + 15 * z + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(PB.LETTERS[i], 0, ly + 1);
     /* 짧은 보기는 구멍 아래에 바로 적어요 */
     var tx = ch.t, lab = closed ? null : labelFit(c, tx, ch.big, PB.HOLE_X[n][1] - PB.HOLE_X[n][0] - 8);
     if (lab) {
