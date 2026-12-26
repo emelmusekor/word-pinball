@@ -68,16 +68,41 @@ function cw(t) { var o = {}; String(t).toLowerCase().replace(/[^a-z0-9' ]/g, ' '
 function inter(a, b) { for (var k in a) if (b[k]) return true; return false; }
 function minus(a, b) { var o = {}; for (var k in a) if (!b[k]) o[k] = 1; return o; }
 function firstW(t) { return String(t).split(' ')[0].toLowerCase(); }
+/* 다른 물음의 대답이라도 이 물음에 맞을 수 있으면 오답 보기로 쓰지 않아요 (물음 꼴, 그 물음에 맞는 대답 꼴) */
+var QA_CLASH = [
+  [/^How (are|about) you\b/i, /^(I'm (great|fine|good|okay|sad|happy|angry)\b|Not |No, I'm not|Yes, I am)/i],
+  [/^How('s| is) your\b/i, /^It's (sweet|salty|sour|spicy|delicious|good|great)\b/i],
+  [/^(Are|Is|Can|Do|Does|Would|Will|May|Let's)\b/i, /^(Yes|No|Sure|Sorry|Sounds|Okay|Not |I'm (great|fine|good|okay|sad|happy|angry)\b)/i],
+  [/^Do you know anything about\b/i, /^It's (sweet|salty|delicious)\b/i],
+  [/\bWhere is\b|^Where's\b/i, /^It's (on|in|under|behind|next to|near|by|between) (the|front)\b/i],
+  [/^How can I get\b/i, /^(Take |Go straight|It's (in front|behind|between|next to))/i],
+  [/^(What can we do|How about)\b/i, /^(How about|We should)\b/i],
+  [/^When is\b/i, /^(It's|.* is) on\b/i],
+  [/^How often\b/i, /\b(times?|once|twice|every)\b/i],
+  [/^Why are you (?!happy)/i, /^(Because (?!I won)|I have an? )/i],
+  [/^Why are you happy/i, /^Because I won/i],
+  [/^(What|Where) are you going\b/i, /^I'm going to\b/i],
+  [/How much is it\?$/i, /\bwon\.$/i],
+  [/What is it\?$/i, /^It's\b/i],
+  [/^What('s wrong| is wrong)/i, /^(I have|Because)\b/i],
+  [/^(Who is (he|she)|What does (he|she) do)\b/i, /^(He|She)'s (a|an|my)\b/i],
+  [/^I'm sorry\?/i, /./]
+];
+function qaClash(q, a) {
+  if (/What do you think\?$/i.test(q) && /^I (don't )?think\b/i.test(a)) return !(/\bshe's\b/i.test(a) !== /\bshe's\b/i.test(q) && !/^I think so/i.test(a));
+  return QA_CLASH.some(function (r) { return r[0].test(q) && r[1].test(a); });
+}
 function sameUnitQa(g, u, q, nc, rng) {
   var U = QG.units(g)[u - 1], m = /^q:(.*)\|(.*)$/.exec(q.key); if (!m) return;
   var Q0 = m[1], A0 = m[2], cq = cw(Q0), own = {}, cands = [];
   U.qa.forEach(function (x) { if (x.q === Q0) own[x.a] = 1; });
+  var fits = function (t) { return t === Q0 || t === A0 || (q.k === 'qa' ? qaClash(Q0, t) : qaClash(t, A0)); }; // 이 말도 맞으면 오답 보기로 못 써요
   if (q.k === 'qa') {
     var otherQ = U.qa.filter(function (x) { return x.q !== Q0; }).map(function (x) { return minus(cw(x.q), cq); });
     var pool = U.qa.map(function (x) { return x.a; }).concat(U.sentences.map(function (x) { return x.en; }).filter(function (t) { return !/\?$/.test(t); }));
     var generic = !inter(cw(A0), cq); // 정답이 질문 낱말 없이 답하는 꼴(예: 위치)이면 같은 꼴 문장은 정답일 수 있어요
     pool.forEach(function (t) {
-      if (own[t] || t === A0 || cands.indexOf(t) >= 0) return;
+      if (own[t] || fits(t) || cands.indexOf(t) >= 0) return;
       if (generic && firstW(t) === firstW(A0)) return;
       var c = cw(t); if (inter(c, cq)) return;                 // 질문 낱말이 들어 있으면 정답일 수 있어요
       if (otherQ.length) { if (!otherQ.some(function (o) { return inter(c, o); })) return; } // 다른 질문에 이어지는 낱말이 있어야 확실히 오답
@@ -89,7 +114,7 @@ function sameUnitQa(g, u, q, nc, rng) {
     U.qa.forEach(function (x) { if (qs.indexOf(x.q) < 0) qs.push(x.q); });
     U.sentences.forEach(function (x) { if (/\?$/.test(x.en) && qs.indexOf(x.en) < 0) qs.push(x.en); });
     qs.forEach(function (t) {
-      if (t === Q0) return;
+      if (fits(t)) return;
       if (U.qa.some(function (x) { return x.q === t && x.a === A0; })) return;
       var c2 = cw(t), tie = inter(ca, minus(cq, c2)) || inter(ca, minus(c2, cq));
       if (inter(ca, minus(c2, cq))) return;                     // 대답이 그 질문 쪽 낱말을 품으면 헷갈려요
@@ -101,19 +126,24 @@ function sameUnitQa(g, u, q, nc, rng) {
   }
   var right = q.choices[q.ai].t, keep = QG.shuffle(cands, rng).slice(0, nc - 1);
   /* 모자라면 원래(다른 단원) 보기로 채워요 */
-  var rest = q.choices.filter(function (c, i) { return i !== q.ai && keep.indexOf(c.t) < 0; }).map(function (c) { return c.t; });
+  var rest = q.choices.filter(function (c, i) { return i !== q.ai && keep.indexOf(c.t) < 0 && !fits(c.t); }).map(function (c) { return c.t; });
   rest.sort(function (x, y) { return (Object.keys(cw(x)).length ? 0 : 1) - (Object.keys(cw(y)).length ? 0 : 1); }); // 'Sure.' 같은 두루뭉술한 말은 맨 뒤로
   if (q.k === 'qa2' && !Object.keys(cw(A0)).length) { // 두루뭉술한 대답('Sure.')에는 '무엇·어디·언제' 같은 질문만 오답으로
     var wh = function (t) { return /^(what|where|when|why|how|which|who)$/.test(firstW(t)); };
     rest = rest.filter(wh);
-    if (keep.length + rest.length < nc - 1) { var mq = []; QG.units(g).forEach(function (V) { V.qa.forEach(function (x) { if (wh(x.q) && mq.indexOf(x.q) < 0 && keep.indexOf(x.q) < 0 && rest.indexOf(x.q) < 0) mq.push(x.q); }); }); rest = rest.concat(QG.shuffle(mq, rng)); }
+    if (keep.length + rest.length < nc - 1) { var mq = []; QG.units(g).forEach(function (V) { V.qa.forEach(function (x) { if (wh(x.q) && !fits(x.q) && mq.indexOf(x.q) < 0 && keep.indexOf(x.q) < 0 && rest.indexOf(x.q) < 0) mq.push(x.q); }); }); rest = rest.concat(QG.shuffle(mq, rng)); }
   }
   var spec = rest.filter(function (t) { return Object.keys(cw(t)).length; }), gen = rest.filter(function (t) { return !Object.keys(cw(t)).length; });
   if (keep.length + spec.length < nc - 1 && q.k === 'qa') { // 두루뭉술한 말 대신 다른 단원의 또렷한 대답으로
-    var more = []; QG.units(g).forEach(function (V, vi) { if (vi === u - 1) return; V.qa.forEach(function (x) { var c = cw(x.a); if (firstW(x.q) !== firstW(Q0) && Object.keys(c).length && !inter(c, cq) && more.indexOf(x.a) < 0 && keep.indexOf(x.a) < 0 && spec.indexOf(x.a) < 0 && x.a !== right) more.push(x.a); }); });
+    var more = []; QG.units(g).forEach(function (V, vi) { if (vi === u - 1) return; V.qa.forEach(function (x) { var c = cw(x.a); if (firstW(x.q) !== firstW(Q0) && !fits(x.a) && Object.keys(c).length && !inter(c, cq) && more.indexOf(x.a) < 0 && keep.indexOf(x.a) < 0 && spec.indexOf(x.a) < 0 && x.a !== right) more.push(x.a); }); });
     spec = spec.concat(QG.shuffle(more, rng));
   }
-  keep = keep.concat(spec, gen).slice(0, nc - 1);
+  var one = {}, uniq = function (t) { var k = t.replace(/[.?!]+$/, '').toLowerCase(); if (one[k]) return false; return (one[k] = 1); }; // 끝 부호만 다른 같은 말은 하나로
+  keep = keep.concat(spec, gen).filter(uniq).slice(0, nc - 1);
+  if (keep.length < nc - 1) { // 그래도 모자라면 다른 단원에서, 이 물음·대답과 이어지지 않는 말로
+    var far = []; QG.units(g).forEach(function (V) { V.qa.forEach(function (x) { var t = q.k === 'qa' ? x.a : x.q; if (firstW(q.k === 'qa' ? x.q : t) !== firstW(Q0) && !fits(t) && !own[t] && Object.keys(cw(t)).length && far.indexOf(t) < 0 && keep.indexOf(t) < 0) far.push(t); }); });
+    keep = keep.concat(QG.shuffle(far, rng).filter(uniq)).slice(0, nc - 1);
+  }
   var all = QG.shuffle([right].concat(keep), rng);
   q.choices = all.map(function (t) { return { t: t }; }); q.ai = all.indexOf(right); q.su = Math.min(cands.length, nc - 1);
 }
@@ -239,6 +269,8 @@ function flTip(f) { return [f.px + f.s * FLEN * Math.cos(f.a), f.py + FLEN * Mat
 function setFlip(S, side, down) { var f = S.fl[side]; if (down) S.touched = true; if (f.down !== down) { f.down = down; if (down) S.ev.push({ t: 'flip', s: side }); } }
 function launch(S) { var b = S.ball; if (b.st !== 'lane' || S.over) return false; b.st = 'play'; b.vx = -10 - S.rng() * 30; b.vy = -1180 - S.rng() * 90; b.y = LANE_Y - 2; if (!S.saveUsed) S.save = Math.max(S.save, S.g === 4 ? 4 : 3); S.ev.push({ t: 'launch' }); return true; }
 
+/* 튕김판은 안쪽 면만 튕겨 줘요. 바깥 면(안내길 쪽)까지 튕기면 공이 안내길에 갇혀 안 내려와요 */
+function slingFront(b, i) { var s = SLINGS[i], c = (b.x - s[0]) * (s[3] - s[1]) - (b.y - s[1]) * (s[2] - s[0]); return i ? c < 0 : c > 0; }
 function physics(S, h) {
   var b = S.ball, i;
   S.fl.forEach(function (f) {
@@ -257,7 +289,7 @@ function physics(S, h) {
   var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > VMAX) { b.vx *= VMAX / sp; b.vy *= VMAX / sp; }
   var hard = 0;
   for (i = 0; i < WALLS.length; i++) { var w = WALLS[i], r = segHit(b, w[0], w[1], w[2], w[3], 0, .5, 0); if (r > hard) hard = r; }
-  for (i = 0; i < 2; i++) { var s = SLINGS[i], rs = segHit(b, s[0], s[1], s[2], s[3], 3, .6, 260); if (rs > 60 && S.slingF[i] <= 0) { S.slingF[i] = .15; S.ev.push({ t: 'sling', i: i }); S.score += 5; } }
+  for (i = 0; i < 2; i++) { var s = SLINGS[i], rs = segHit(b, s[0], s[1], s[2], s[3], 3, .6, slingFront(b, i) ? 260 : 0); if (rs > 60 && S.slingF[i] <= 0) { S.slingF[i] = .15; S.ev.push({ t: 'sling', i: i }); S.score += 5; } }
   for (i = 0; i < BUMPERS.length; i++) if (circHit(b, BUMPERS[i], .5, 520) && S.bump[i] <= 0) { S.bump[i] = .18; bumped(S, i, BUMPERS[i]); }
   if (S.boss && !S.boss.dead && circHit(b, S.boss, .5, 480) && !(S.boss.cd > 0)) { S.boss.cd = .25; bumped(S, 9, S.boss); }
   S.fl.forEach(function (f) { var tp = flTip(f); segHit(b, f.px, f.py, tp[0], tp[1], FRAD, .25, 0, f); });
@@ -329,6 +361,9 @@ function step(S, dt) {
   if (b.st === 'play') {
     var sp = Math.abs(b.vx) + Math.abs(b.vy);
     if (sp < 25) { b.slow += dt; if (b.slow > 2.5) { b.slow = 0; b.vy = -260; b.vx = (S.rng() - .5) * 200; } } else b.slow = 0;
+    /* 좁은 곳에서 4초 넘게 맴돌면 가운데로 보내요 */
+    if (b.ax == null || Math.abs(b.x - b.ax) > 45 || Math.abs(b.y - b.ay) > 45) { b.ax = b.x; b.ay = b.y; b.near = 0; }
+    else if ((b.near += dt) > 4) { b.ax = null; b.vx = (b.x < 195 ? 1 : -1) * (120 + S.rng() * 80); b.vy = -300; }
     b.trail.push([b.x, b.y]); if (b.trail.length > 9) b.trail.shift();
   }
   var Q = S.q;

@@ -130,9 +130,16 @@ function qOrder(g, u, s, rng, kind) {
   while (sh.join(' ') === tk.join(' ') && n++ < 8) sh = shuffle(tk, rng);
   return { type: 'build', k: kind || 'order', key: 's:' + s.en, tier: Math.min(10, 4 + tk.length), text: s.ko, say: s.en, tiles: sh, ans: tk, show: s.en, disp: s.en.split(' '), words: 1 };
 }
+/* 차례를 바꿔도 맞는 문장이 되는 꼴: and·but 앞뒤, 때를 나타내는 말을 앞으로, My name is … */
+function okOrders(t) {
+  var o = [t], add = function (r, to) { o.slice().forEach(function (x) { var y = x.replace(r, to); if (o.indexOf(y) < 0) o.push(y); }); };
+  add(/(\S+) (and|but) (\S+)/, '$3 $2 $1'); add(/^(.*) (every day|last night|this weekend|tomorrow|(?:twice|(?:three|four|five) times) a (?:day|week|month))$/, '$2 $1');
+  add(/^my name is (\S+)$/, '$1 is my name'); add(/ (\S+) only /, ' only $1 ');
+  return o;
+}
 function shuffledSentences(s, rng, n) {
   var toks = s.en.split(' '), end = endPunct(s.en), base = toks.map(function (t, i) { return lowerTok(t, i === 0); }), seen = {}, out = [];
-  seen[base.join(' ')] = 1; var tries = 0;
+  okOrders(base.join(' ')).forEach(function (t) { seen[t] = 1; }); var tries = 0;
   while (out.length < n && tries++ < 60) { var p = shuffle(base, rng), k = p.join(' '); if (seen[k] || !/^[A-Za-z]/.test(p[0])) continue; seen[k] = 1; out.push(capFirst(p.join(' ')) + end); }
   return out;
 }
@@ -197,7 +204,7 @@ function make(g, u, kind, rng, o) {
     else if (kind === 'first' || kind === 'miss') { var wf = W.filter(function (w) { return /^[a-z]+$/.test(w.en) && w.en.length >= 3; }); if (wf.length) q = qFirst(g, u, choose(wf, function (w) { return 'w:' + w.en; }), nc, rng, kind === 'miss'); }
     else if (kind === 'short') { var ss = S.filter(function (s) { var n = s.en.split(' ').length; return n >= 2 && n <= 5; }); if (ss.length >= 2) q = qOrder(g, u, choose(ss, function (s) { return 's:' + s.en; }), rng, 'short'); }
     else if (kind === 'order') { var so = S.filter(function (s) { var n = s.en.split(' ').length; return n >= 3 && n <= 9; }); if (so.length >= 2) q = qOrder(g, u, choose(so, function (s) { return 's:' + s.en; }), rng, 'order'); }
-    else if (kind === 'okSent') { var sk = S.filter(function (s) { return s.en.split(' ').length >= 3 && !/[.?!] /.test(s.en); }); if (sk.length) q = qOkSent(g, u, choose(sk, function (s) { return 's:' + s.en; }), nc, rng); }
+    else if (kind === 'okSent') { var sk = S.filter(function (s) { return s.en.split(' ').length >= 3 && !/[.?!,] /.test(s.en); }); if (sk.length) q = qOkSent(g, u, choose(sk, function (s) { return 's:' + s.en; }), nc, rng); }
     else if (kind === 'listenS') q = qListenS(g, u, choose(S, function (s) { return 's:' + s.en; }), nc, rng);
     else if (kind === 'blank') q = qBlank(g, u, choose(S, function (s) { return 's:' + s.en; }), nc, rng);
     else if (kind === 'qa') q = qQa(g, u, choose(QQ, function (x) { return 'q:' + x.q + '|' + x.a; }), nc, rng, false);

@@ -29,8 +29,8 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .uc .ut{font-size:15px;font-weight:700;line-height:1.25;opacity:.95}
 .uc .us{font-size:13px;margin-top:auto;opacity:.9}
 .uc .um{position:absolute;right:8px;top:6px;font-size:22px}
-.foot{display:flex;gap:16px;align-items:center;margin-top:auto;padding:12px 0 4px;font-size:14px;opacity:.85}
-.foot a{color:#fff}
+.foot{display:flex;gap:16px;align-items:center;margin-top:auto;padding:12px 0 4px;font-size:15px}
+.foot a{color:#fff;display:inline-flex;align-items:center;min-height:40px;padding:0 4px}
 
 /* 판 고르기 */
 .medal{font-size:30px;min-width:44px;text-align:right}
@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .rc .ri{font-size:50px;line-height:1}
 .rc .rs{font-size:22px;letter-spacing:2px;color:var(--acc)}
 .rc.boss{border-color:#ff6b6b}
-.rc.lock{opacity:.45;cursor:default}
+.rc.lock{opacity:.6;cursor:default}
 .rc.next{border-color:var(--acc);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,216,77,.25)}}
 .skinBox{margin-top:5vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
@@ -51,7 +51,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .sk{width:84px;padding:8px 4px;border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;border:3px solid transparent}
 .sk canvas{width:34px;height:34px}
 .sk.on{border-color:var(--acc)}
-.sk.lock{opacity:.45}
+.sk.lock{opacity:.65}
 
 /* 게임 */
 #game{flex-direction:row;justify-content:center;align-items:stretch;gap:18px;padding:8px 14px;touch-action:none}
@@ -73,9 +73,9 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 #prog i.boss.on{background:#ff6b6b;border-color:#ff6b6b}
 #prog .redo{font-weight:900;color:var(--acc)}
 #qcard{position:relative;overflow:visible!important;flex:0 1 auto;margin:auto 0;min-height:300px;max-height:100%;background:rgba(255,255,255,.95);color:#1b1240;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden}
-#qwait{margin:auto;font-size:26px;font-weight:900;color:#7a6aa8;display:flex;flex-direction:column;align-items:center;gap:18px}
+#qwait{margin:auto;font-size:26px;font-weight:900;color:#5c4b8c;display:flex;flex-direction:column;align-items:center;gap:18px}
 .qw1{display:flex;align-items:center;gap:12px}
-.qw2{font-size:18px;color:#9a8fc0;display:flex;align-items:center;gap:10px}
+.qw2{font-size:18px;color:#6a5d93;display:flex;align-items:center;gap:10px}
 .qw2 .tl{display:inline-block;color:var(--acc2);animation:tl 1s infinite alternate}
 .qw2 .tl:last-child{animation-direction:alternate-reverse}
 @keyframes tl{to{transform:translateX(-6px)}}
@@ -110,9 +110,10 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .ch.ok{background:#fff4c2;border-color:#ffc400;animation:okb .4s 3 alternate}
 .ch.ok::after{content:"정답";margin-left:auto;font-size:15px;padding:3px 8px;border-radius:8px;background:#ffc400;color:#3a2a00}
 @keyframes okb{to{box-shadow:0 0 0 5px rgba(255,196,0,.35)}}
-.nosnd{align-self:flex-start;margin-top:auto;font-size:13px;padding:5px 12px;border-radius:12px;background:#ece8f6;color:#5c4f85;display:none}
+.nosnd{align-self:flex-start;margin-top:auto;font-size:15px;padding:8px 14px;min-height:44px;border-radius:12px;background:#ece8f6;color:#4a3d73;display:none}
 .nosnd.on{display:block}
-#keys{display:flex;gap:14px;justify-content:center;font-size:13px;opacity:.75}
+#keys{display:flex;gap:14px;justify-content:center;font-size:14px;opacity:.95}
+@media (hover:none) and (pointer:coarse){#keys{display:none}}
 kbd{background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;font-family:inherit}
 .ov{position:absolute;inset:0;background:rgba(5,3,20,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
 .ov.on{display:flex}

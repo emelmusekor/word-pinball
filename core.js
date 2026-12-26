@@ -77,9 +77,10 @@ var voice = null, voicesOk = false, spoke = 0;
 function pickVoice() {
   try { var vs = speechSynthesis.getVoices() || []; var en = vs.filter(function (v) { return /^en[-_]US/i.test(v.lang); }); if (!en.length) en = vs.filter(function (v) { return /^en/i.test(v.lang); }); voice = en[0] || null; voicesOk = !!voice; } catch (e) { voicesOk = false; }
 }
-if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
-function say(text, rate) {
-  if (!text || MUTE || qs.has('nosound') || !('speechSynthesis' in window)) return false;
+if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
+/* ask: 학생이 소리 단추를 누른 때. 소리를 껐으면 저절로 읽지 않아요 */
+function say(text, rate, ask) {
+  if (!text || MUTE || qs.has('nosound') || !window.speechSynthesis || (!D.sound && !ask)) return false;
   try {
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = rate || .85;
@@ -87,7 +88,7 @@ function say(text, rate) {
     speechSynthesis.speak(u); return true;
   } catch (e) { return false; }
 }
-function canSpeak() { return !MUTE && !qs.has('nosound') && 'speechSynthesis' in window; } // 목소리가 늦게 오면 3초 확인으로 글자로 바꿔요
+function canSpeak() { return D.sound && !MUTE && !qs.has('nosound') && !!window.speechSynthesis; } // 목소리가 늦게 오면 3초 확인으로 글자로 바꿔요
 
 window.CORE = { D: D, save: save, qs: qs, stars: stars, setStars: setStars, starSum: starSum, cleared: cleared, gradeStars: gradeStars, medal: medal,
   mastCount: mastCount, addMast: addMast, SKINS: SKINS, SFX: SFX, say: say, canSpeak: canSpeak, ac: ac, lastSpoke: function () { return spoke; } };
