@@ -264,6 +264,8 @@ function press(side, down) {
 function sideHeld(side) { for (var k in ptr) if (ptr[k] === side) return true; return keysDown[side] > 0; }
 var keysDown = [0, 0];
 var game = $('#game');
+// 휙 끌고 바로 다른 단추를 눌러도 그 누름이 사라지지 않게
+game.addEventListener('touchstart', function (e) { if (!e.target.closest('button') && !e.target.closest('.ov')) e.preventDefault(); }, { passive: false });
 game.addEventListener('pointerdown', function (e) {
   if (e.target.closest('button') || e.target.closest('.ov')) return;
   CORE.ac(); e.preventDefault();
