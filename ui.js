@@ -18,6 +18,8 @@ function medalIcon(m) { return ['', '🥉', '🥈', '🥇'][m] || ''; }
 function starStr(n) { var s = ''; for (var i = 0; i < 3; i++) s += i < n ? '★' : '☆'; return s; }
 
 /* ---------------- 첫 화면 ---------------- */
+/* 목록이 길어 넘겨 볼 때, 고른 단원이 보이게 */
+function seeUnit(u) { var g = $('#unitGrid'), b = g.querySelector('[data-u="' + u + '"]'); if (!b || g.scrollHeight <= g.clientHeight + 4) return; g.scrollTop += b.getBoundingClientRect().top - g.getBoundingClientRect().top - (g.clientHeight - b.offsetHeight) / 2; }
 function renderTitle() {
   show('title');
   document.querySelectorAll('.gb[data-g]').forEach(function (b) { b.classList.toggle('on', +b.dataset.g === sel.g); });
@@ -26,14 +28,14 @@ function renderTitle() {
     var u = i + 1, ss = CORE.starSum(sel.g, u), m = CORE.medal(sel.g, u);
     h += '<button class="uc" data-u="' + u + '"><span class="un">' + u + '</span><span class="ut">' + esc(U.title) + '</span><span class="us">★ ' + ss + '/15</span><span class="um">' + medalIcon(m) + '</span></button>';
   });
-  $('#unitGrid').innerHTML = h;
+  $('#unitGrid').innerHTML = h; seeUnit(sel.u);
   $('#bSound').textContent = D.sound ? '🔊' : '🔈';
 }
 var heroT0 = performance.now();
 function heroLoop() {
   if (G.screen === 'title') {
     var c = $('#hero'), r = c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+    if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
     var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); ART.hero(x, r.width, r.height, (performance.now() - heroT0) / 1000, sel.g);
   }
   requestAnimationFrame(heroLoop);
@@ -195,6 +197,21 @@ function frame(now) {
 }
 
 /* 판 끝 */
+/* 결과 화면 '다시 볼 말': 틀린 것을 최대 세 개, 누르면 읽어 줘요 */
+function revHtml(g, keys) {
+  var out = [], seen = {}, C = window.ENG_CONTENT['g' + g];
+  (keys || []).forEach(function (k) {
+    var p = k.slice(2), hit = null;
+    C.forEach(function (U) {
+      if (hit) return;
+      if (k[0] === 'w') U.words.forEach(function (w) { if (!hit && w.en.toLowerCase() === p.toLowerCase()) hit = [w.en, w.ko]; });
+      else if (k[0] === 's') U.sentences.forEach(function (s) { if (!hit && s.en === p) hit = [s.en, s.ko]; });
+      else U.qa.forEach(function (q) { if (!hit && q.q + '|' + q.a === p) hit = [q.a, q.ko[1]]; });
+    });
+    if (hit && !seen[hit[0]] && out.length < 3) { seen[hit[0]] = 1; out.push(hit); }
+  });
+  return out.length ? '<div class="rev"><b>다시 볼 말</b>' + out.map(function (w) { return '<button data-say="' + esc(w[0]) + '"><span>' + esc(w[0]) + '</span><small>' + esc(w[1]) + '</small></button>'; }).join('') + '</div>' : '';
+}
 function endRound() {
   var S = G.S, g = S.g, u = S.u, ri = S.ri, fk = failKey(g, u, ri), R = PB.ROUNDS[g];
   var keys = Object.keys(S.mastered), newM = 0, newStar = false, before = CORE.gradeStars(g), unlocked = null;
@@ -219,7 +236,7 @@ function endRound() {
   if (newM) h += '<div class="rline new">새로 익힌 ' + (g === 4 ? '낱말' : '표현') + ' 🌟 +' + newM + '</div>';
   if (S.redoOk) h += '<div class="rline new">틀렸던 문제 ' + S.redoOk + '개를 다시 맞혔어요. 잘했어요!</div>';
   if (unlocked) h += '<div class="rline new">새 공이 열렸어요: ' + unlocked.name + '</div>';
-  h += '<div class="rbtns">';
+  h += revHtml(g, S.again) + '<div class="rbtns">';
   if (S.win && ri < R.length - 1) h += '<button class="big" data-a="next">다음 판</button>';
   h += '<button class="' + (S.win ? 'pill' : 'big') + '" data-a="again">다시 하기</button><button class="pill" data-a="list">판 고르기</button></div>';
   $('#resCard').innerHTML = h; $('#result').classList.add('on');
@@ -229,7 +246,7 @@ function endRound() {
   }
 }
 $('#resCard').addEventListener('click', function (e) {
-  var b = e.target.closest('button'); if (!b) return; SFX.click();
+  var b = e.target.closest('button'); if (!b) return; if (b.dataset.say) { CORE.say(b.dataset.say, 0.85, true); return; } SFX.click();
   var a = b.dataset.a, ri = G.S.ri;
   if (a === 'next') startRound(ri + 1); else if (a === 'again') startRound(ri); else { $('#result').classList.remove('on'); renderRounds(); }
 });

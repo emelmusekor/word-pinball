@@ -168,7 +168,7 @@ function newRun(o) {
     bump: BUMPERS.map(function () { return 0; }), slingF: [0, 0],
     balls: 3, bonusBall: ((R.balls || 3) > 3 ? 1 : 0) + (R.arm ? 1 : 0), lost: 0, save: 0, saveUsed: false, rescue: 0, extraGiven: false,
     target: R.target, got: 0, mist: 0, firstOk: 0, score: 0, combo: 0, best: 0,
-    used: {}, redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
+    used: {}, again: [], redo: [], redoQ: 0, redoOk: 0, redoPhase: false, mastered: {},
     q: null, cool: 1.2, noQ: 0, over: false, win: false, endT: 0,
     noSnd: !!o.noSnd, lane: -1, touched: false, ev: [], fx: [], held: 0, shake: 0, easy: o.easy || 0,
     boss: R.boss ? { x: 195, y: 205, r: 26, hp: R.target, hpMax: R.target, hit: 0, dead: 0 } : null
@@ -213,12 +213,12 @@ function resolveRight(S, i) {
 /* 틀린 구멍: 그 문제는 끝(정답을 보여 주고 판 끝에 다시), 공은 아래로 튕겨요. 구멍을 닫아 소거하지 않아요. */
 function resolveWrong(S, i) {
   var Q = S.q; Q.wrong++; Q.wrongIdx = i; S.mist++; S.combo = 0;
-  Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1;
+  Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1; S.again.push(Q.q.key);
   if (!Q.q.redo && S.redo.length < 4) S.redo.push(Q.q);
   S.ev.push({ t: 'wrong', i: i, ai: Q.v.ai, say: Q.q.say || Q.q.show });
 }
 function timeout(S) {
-  var Q = S.q; Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1;
+  var Q = S.q; Q.done = 1; Q.reveal = 1.6; Q.okIdx = Q.v.ai; Q.miss = 1; S.again.push(Q.q.key);
   S.mist++; S.combo = 0;
   if (!Q.q.redo && S.redo.length < 4) S.redo.push(Q.q);
   S.ev.push({ t: 'timeout', ai: Q.v.ai, say: Q.q.say || Q.q.show });

@@ -144,3 +144,32 @@ kbd{background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;font-famil
  #qtext{font-size:30px}.ch{font-size:23px;padding:9px 12px}#qemo{font-size:64px}
 }
 @media (max-width:900px) and (min-aspect-ratio:1/1){#unitGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 단원 고르기 공통 규칙 — 휴대폰 세로: 제목·학년·아래 단추는 제자리, 단원 목록만 넘겨 보고 카드는 글자 줄 수만큼 늘어나요 */
+@media (max-width:560px) and (min-height:481px){
+ #title{overflow:hidden}
+ #title>*{flex:none}
+ #title #unitGrid{flex:1 1 0;min-height:0;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;margin:0;padding:8px 14px 30px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent)}
+ #title .uc{height:auto;min-height:76px}
+ #title .foot{position:static;width:100%;margin:0;padding:2px 14px 8px;justify-content:center}
+}
+/* 휴대폰 가로: 화면 전체를 넘겨 봐요 */
+@media (max-height:480px){
+ #title{overflow-x:hidden;overflow-y:auto}
+ #title>*{flex:none}
+ #title #unitGrid{overflow:visible;grid-auto-rows:max-content;align-content:start}
+ #title .uc{height:auto}
+ #title .foot{position:static;margin:0;justify-content:center}
+}
+@media (max-width:560px) and (min-height:481px){
+ #title{padding-left:0;padding-right:0}#title .tbar{padding:0 14px;margin-bottom:-20px}#title .logo{font-size:46px}
+ #hero{height:84px;margin-top:0}.gb{padding:7px 28px}.gradeRow{margin:2px 0 4px}.uc{min-height:84px}
+}
+@media (max-height:480px){#hero{height:84px}#title .logo{margin-top:-30px}}
+/* 결과: 다시 볼 말 */
+.rev{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px}.rev b{font-size:15px;text-align:left}
+.rev button{display:flex;flex-direction:column;gap:1px;width:100%;min-height:44px;padding:6px 14px;border-radius:12px;text-align:left;background:#e5e2ff;color:#2a1d6e}
+.rev button span{font-size:17px;font-weight:800;line-height:1.25}.rev button small{font-size:14px;opacity:.85;line-height:1.25}
+@media (max-height:480px){.rev button:nth-of-type(n+3){display:none}}
+.card{max-height:96vh;overflow:auto}.card>*{flex:none}
+/* 판 고르기: 화면이 낮으면 넘겨 봐요 */
+@media (max-width:560px),(max-height:480px){#rounds{overflow-x:hidden;overflow-y:auto}#rounds>*{flex:none}}
