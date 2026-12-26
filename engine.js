@@ -324,7 +324,7 @@ function glide(S, h) {
   b.x += (tx - b.x) * Math.min(1, 9 * h);
   // 읽을 시간만큼 떠 있다가 내려와요. 한 칸이라도 옮기면 남은 시간은 반, 답을 바로 누르면 곧장 내려가요
   var rest = Q.read * (S.easy ? 1.2 : 1) - Q.t, wait = S.actT == null ? rest : Math.max(2 - (S.t - S.actT), rest * .5);
-  var left = S.go ? .3 : Math.max(MIN_GLIDE - b.gt, wait, .25), v = Math.max(10, Math.min(S.go ? 420 : 240, (HOLE_Y - b.y) / left));
+  var left = Math.max(MIN_GLIDE - b.gt, wait, .25), v = S.go ? Math.max(190, Math.min(420, (HOLE_Y - b.y) / .3)) : Math.max(10, Math.min(240, (HOLE_Y - b.y) / left));
   b.y += v * h;
   if (b.y >= HOLE_Y) capture(S, S.lane, tx);
 }
