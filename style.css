@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .rc .ri{font-size:50px;line-height:1}
 .rc .rs{font-size:22px;letter-spacing:2px;color:var(--acc)}
 .rc.boss{border-color:#ff6b6b}
-.rc.lock{opacity:.6;cursor:default}
+.rc.lock{opacity:.8;cursor:default}
 .rc.next{border-color:var(--acc);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,216,77,.25)}}
 .skinBox{margin-top:5vh;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
@@ -51,7 +51,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .sk{width:84px;padding:8px 4px;border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;border:3px solid transparent}
 .sk canvas{width:34px;height:34px}
 .sk.on{border-color:var(--acc)}
-.sk.lock{opacity:.65}
+.sk.lock{opacity:.8}
 
 /* 게임 */
 #game{flex-direction:row;justify-content:center;align-items:stretch;gap:18px;padding:8px 14px;touch-action:none}
@@ -119,7 +119,7 @@ kbd{background:rgba(255,255,255,.2);border-radius:6px;padding:1px 7px;font-famil
 .ov.on{display:flex}
 .card{background:#fff;color:#1b1240;border-radius:26px;padding:22px 28px;min-width:320px;max-width:94vw;max-height:94vh;overflow:auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .card h2{margin:0;font-size:32px}
-.big{padding:14px 40px;border-radius:30px;background:var(--acc2);color:#fff;font-size:24px;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.big{padding:14px 40px;border-radius:30px;background:color-mix(in srgb,var(--acc2),#000 18%);color:#fff;font-size:24px;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .card .pill{background:#ece8f6;color:#1b1240}
 .rstars{font-size:54px;letter-spacing:6px;color:#ddd;line-height:1}
 .rstars b{color:#ffc400;display:inline-block;animation:pop .45s backwards}
